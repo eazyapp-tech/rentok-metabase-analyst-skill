@@ -16,20 +16,20 @@ const pc = (cols) => ({ column_settings: Object.fromEntries(cols.map((c) => [JSO
 const ax = (x, y) => ({ "graph.x_axis.title_text": x, "graph.y_axis.title_text": y, "graph.show_values": true });
 
 // owner-grouped action lists: one row per owner, their properties listed biggest first
-const ACT = (where) => `WITH ${FACTS},
+const ACT = (where, flood = false) => `WITH ${FACTS},
  own AS (SELECT o.pg_id, COALESCE(NULLIF(TRIM(o.company_name),''), NULLIF(TRIM(o.owner_name),''), o.pg_name, o.pg_id) nm FROM property o WHERE o.pg_number=1),
  paid AS (SELECT pg_id, BOOL_OR(saleshub_paid_owner) paid FROM base GROUP BY 1),
  act AS (SELECT t.property_id, COUNT(*) n FROM tenant t JOIN base b ON b.property_id=t.property_id WHERE t.status=1 GROUP BY 1),
  ls AS (SELECT c.property_id, MAX(c.created_at) last_send FROM property_review_campaigns c JOIN base b ON b.property_id=c.property_id GROUP BY 1),
- flood AS (SELECT DISTINCT property_id FROM (SELECT c.tenant_id, c.property_id, ${IST("c.created_at")} dd FROM property_review_campaigns c JOIN base b ON b.property_id=c.property_id
-   WHERE c.created_at>=now()-interval '30 days' GROUP BY 1,2,3 HAVING COUNT(DISTINCT c.campaign_id)>10) z),
- p AS MATERIALIZED (SELECT f.*, COALESCE(act.n,0) tenants, ls.last_send, COALESCE(paid.paid,false) paid, (fl.property_id IS NOT NULL) flood FROM f
+ flood AS (SELECT property_id, COUNT(*) fd, MAX(n) mx FROM (SELECT c.tenant_id, c.property_id, ${IST("c.created_at")} dd, COUNT(DISTINCT c.campaign_id) n FROM property_review_campaigns c JOIN base b ON b.property_id=c.property_id
+   WHERE c.created_at>=now()-interval '30 days' GROUP BY 1,2,3 HAVING COUNT(DISTINCT c.campaign_id)>10) z GROUP BY 1),
+ p AS MATERIALIZED (SELECT f.*, COALESCE(act.n,0) tenants, ls.last_send, COALESCE(paid.paid,false) paid, (fl.property_id IS NOT NULL) flood, COALESCE(fl.fd,0) fd, fl.mx FROM f
    LEFT JOIN act ON act.property_id=f.property_id LEFT JOIN ls ON ls.property_id=f.property_id LEFT JOIN paid ON paid.pg_id=f.pg_id LEFT JOIN flood fl ON fl.property_id=f.property_id),
  pm AS MATERIALIZED (SELECT lp.pg_id, string_agg(DISTINCT hp.pg_name, ', ') FILTER (WHERE hp.pg_name !~* '^([0-9]{4} users|users older|test account)') nm
    FROM tenant t JOIN property hp ON hp.id=t.property_id JOIN property lp ON lp.id::text=t.firebase_id
    WHERE hp.pg_id='Rt7Oa2L3A4PiHb0NvSh2rQvods93' AND t.status IN (1,2) AND LENGTH(t.firebase_id)=36 AND lp.pg_id IN (SELECT pg_id FROM base) GROUP BY 1),
  l AS (SELECT * FROM p WHERE ${where})
- SELECT MAX(COALESCE(own.nm, l.pg_id)) AS "Owner", COALESCE(MAX(pm.nm), 'not assigned') AS "Portfolio manager", COUNT(*) AS "Properties", SUM(l.tenants) AS "Active tenants",
+ SELECT MAX(COALESCE(own.nm, l.pg_id)) AS "Owner", COALESCE(MAX(pm.nm), 'not assigned') AS "Portfolio manager", COUNT(*) AS "Properties", SUM(l.tenants) AS "Active tenants",${flood ? ` SUM(l.fd) AS "Tenant-days with more than 10 surveys (30 days)", MAX(l.mx) AS "Most surveys to one tenant in a day",` : ""}
   ${IST("MAX(l.last_send)")} AS "Last survey sent", ${IST("MAX(l.last_ans)")} AS "Last tenant answer",
   LEFT(string_agg(l.pg_name || ' (' || l.tenants || ')', ', ' ORDER BY l.tenants DESC), 110) AS "Biggest properties (active tenants)"
  FROM l LEFT JOIN own ON own.pg_id=l.pg_id LEFT JOIN pm ON pm.pg_id=l.pg_id WHERE TRUE [[AND (COALESCE(own.nm, l.pg_id) ILIKE '%' || {{owner}} || '%' OR l.pg_name ILIKE '%' || {{owner}} || '%')]] GROUP BY l.pg_id ORDER BY SUM(l.tenants) DESC LIMIT 15`;
@@ -85,10 +85,13 @@ const NEW = {
    WHEN sch.off_now THEN 'Owner switched off the automatic send'
    ELSE 'Owner stopped sending by hand' END AS "What changed", COUNT(*) AS "Properties", COUNT(DISTINCT f.pg_id) AS "Owner accounts"
  FROM f LEFT JOIN sch ON sch.property_id=f.property_id WHERE f.lvl IN ('4 Slipping','5 Dormant') GROUP BY 1 ORDER BY 2 DESC` },
+  never_props: { name: "Reviews · Active properties that never sent a survey", display: "table", vs: {} },
+  never_owners: { name: "Reviews · Owner accounts that never sent a survey", display: "table", vs: {} },
+  coverage: { name: "Reviews · Month by month: asking, hearing back, typical % of tenants answering", display: "table", vs: {} },
   act_popup: { name: "Reviews · Act on: asking by app pop-up only, no answers in 30 days", display: "table", vs: {},
     sql: ACT(`sends30>0 AND NOT wa_owner AND answered30=0`) },
   act_flood: { name: "Reviews · Act on: more than 10 surveys to one tenant in a day", display: "table", vs: {},
-    sql: ACT(`flood`) },
+    sql: ACT(`flood`, true) },
   act_slip: { name: "Reviews · Act on: tenants used to answer, now silent", display: "table", vs: {},
     sql: ACT(`lvl IN ('4 Slipping','5 Dormant')`) },
   act_paid: { name: "Reviews · Act on: paid plan, 50+ active tenants, never sent a survey", display: "table", vs: {},
@@ -107,22 +110,22 @@ const NOTE = {
   weekly_tbl: "How each week's number moved, in time order. Start of week, plus properties whose tenants answered for the first time ever, plus properties that came back after a quiet spell, minus properties that went silent (an answer in the 30 days before the week, none in the 30 days up to its end), equals end of week. Every row adds up, and each week starts where the last one ended.",
   trend: "Calendar months, IST. Properties that sent at least one survey, and properties where at least one tenant answered.",
   funnel: "Starts at the first send, because 9 in 10 active properties never sent one (number on the right). Each step is counted on its own, not as a funnel: a property can hear back in the last 30 days from a survey it sent earlier, so a later step is not always inside the one before.",
-  never_props: "Active properties that have never sent a survey.",
-  never_owners: "Owner accounts where no property has ever sent a survey.",
-  levels_sent: "Power: answers in 3 of the last 4 months incl. the last 30 days. Regular: last 30 days and 2 of 4 months. Light: last 30 days only. Slipping: last answer 31 to 60 days ago. Dormant: none in 60 days.",
-  owner_levels_sent: "An owner account takes the best level of any of its properties.",
-  keep: "Properties grouped by the month their tenants first answered. Share that heard from tenants again 31 to 60, 61 to 90 and 91 to 120 days after that first answer. The number in brackets is how many properties started that month; a 100% on a handful of properties means little. No bar means too early to tell: only properties old enough are counted.",
+  never_props: "Active properties that have never sent a survey, and their share of all active properties.",
+  never_owners: "Owner accounts where no property has ever sent a survey, and their share of all owner accounts.",
+  levels_sent: "Properties that ever sent a survey, by level. Each level's meaning is in the last column. A level with no properties shows 0.",
+  owner_levels_sent: "An owner account takes the best level of any of its properties. Each level's meaning is in the last column.",
+  keep: "Properties grouped by the month their tenants first answered. Share that heard from tenants again 31 to 60, 61 to 90 and 91 to 120 days after that first answer. The number in brackets is how many properties started that month; a 100% on a handful of properties means little. A bar at 0% means none of them heard from tenants again in that window. No bar means too early to tell: only properties old enough are counted.",
   why_stop: "Only slipping and dormant properties. Read from send history and automatic-send settings; the product does not ask owners why they stopped.",
-  reach: "Share of tenants asked in the last 30 days who answered. WhatsApp goes out only for 9 owner accounts hard-coded in the backend; everyone else's tenants only see a 2-day pop-up in the tenant app.",
+  reach: "Share of tenants asked in the last 30 days who answered, daily notices left out, as in the chain above. WhatsApp goes out only for 9 owner accounts RentOk switched it on for by hand; everyone else's tenants only see a 2-day pop-up in the tenant app. The two groups are not chosen at random, so the gap is a strong hint, not proof.",
   reach_tbl: "The numbers behind the chart. Answered surveys = one per tenant per survey.",
-  daily: "Daily one-question sends: surveys with one question on an active daily schedule, mostly rule notices. They count as asked but are shown apart.",
+  daily: "Daily one-question sends: surveys with one question on an active daily schedule, mostly rule notices. Last 30 days. Answered surveys per 100 sends compares how often each kind gets answered.",
   guard_pct: "Tenant-days in the last 30 days where one tenant got more than 10 surveys. Flooding is not adoption.",
-  guard: "Surveys one tenant got in one day, last 30 days.",
-  coverage: "Bars: properties asking and hearing back each month. Line: for the middle property that heard back, the share of its active tenants who answered.",
+  guard: "Surveys one tenant got in one day, last 30 days. Only days a tenant got at least one survey are counted; the rows add up to all such tenant-days.",
+  coverage: "Calendar months, IST. Properties that asked and that heard back each month. Last column: for the middle property that heard back, the share of its active tenants who answered.",
   nps: "NPS = % of 9 to 10 answers minus % of 0 to 6 answers, NPS questions only. Each month shows how many answers it rests on: a month with a handful of answers swings widely.",
-  paid: "Owner accounts by what Reviews did for them, against the share on a paid plan. A hint, not proof.",
+  paid: "Owner accounts grouped by how they use Reviews, against the share on a paid plan. It shows a link, not that Reviews caused the payment.",
   act_popup: "Owners whose tenants only get the app pop-up, who sent in the last 30 days and got no answers. Suggested action: add them to survey WhatsApp (today a list in the backend). Top 15 owners by active tenants.",
-  act_flood: "Owners with at least one tenant who got more than 10 surveys in one day in the last 30 days. Suggested action: fix the schedule; daily sends repeat, and an engineering fix is filed. Top 15 owners.",
+  act_flood: "Owners with at least one tenant who got more than 10 surveys in one day in the last 30 days, with how many such tenant-days and the most one tenant got. Suggested action: fix the schedule; daily sends repeat, and an engineering fix is filed. Top 15 owners.",
   act_slip: "Owners with properties whose tenants used to answer and have been silent 31 days or more. Suggested action: call and restart a monthly check-in survey. Top 15 owners.",
   act_paid: "Owners on a paid plan with 50 or more active tenants, who have never sent a survey. Suggested action: show them Reviews and set up a monthly check-in. Top 15 owners.",
   props: "Every active property that ever sent a survey, for looking one up.",
@@ -141,9 +144,9 @@ const TITLE = {
   never_props: "Active properties that never sent a survey", never_owners: "Owner accounts that never sent a survey",
   levels_sent: "Levels, properties that ever sent", owner_levels_sent: "Levels, owner accounts that ever sent",
   reach: "% of tenants asked who answered: WhatsApp vs app pop-up only", reach_tbl: "How tenants get the survey: the numbers",
-  daily: "Daily one-question sends: share of sends vs share of answers", guard_pct: "% of tenant-days with more than 10 surveys", guard: "Surveys one tenant got in one day",
+  daily: "Daily one-question sends vs all other surveys: how often each is answered", guard_pct: "% of tenant-days with more than 10 surveys (30 days)", guard: "Surveys one tenant got in one day (30 days)",
   coverage: "Month by month: asking, hearing back, typical % of tenants answering", nps: "Tenant NPS by month",
-  paid: "% on a paid plan, by what Reviews did for the owner (a hint, not proof)", props: "Every property that ever sent a survey",
+  paid: "% on a paid plan, by how owners use Reviews (a link, not a cause)", props: "Every property that ever sent a survey",
   other: "Other tenant ratings, last 30 days", public_reviews: "Public tenant reviews, all time",
 };
 
@@ -166,7 +169,7 @@ const layout = [
   K("weekly", 24, 7), K("weekly_tbl", 24, 7),
   K("trend", 24, 6),
   H("3. Where do properties drop off?"),
-  K("funnel", 16, 7), K("never_props", 4, 7), K("never_owners", 4, 7),
+  K("funnel", 12, 7), K("never_props", 6, 7), K("never_owners", 6, 7),
   K("levels_sent", 12, 6), K("owner_levels_sent", 12, 6),
   H("4. Do they keep hearing from tenants, and why do they stop?"),
   K("keep", 24, 7),
@@ -187,11 +190,11 @@ A fifth list, **owners who opened Reviews but never sent**, cannot be built yet:
   H("8. Other tenant ratings (not counted in the levels)"),
   K("other", 18, 4), K("public_reviews", 6, 4),
   H("10. What this page cannot show yet"),
-  T(`- **Found it, per owner:** 76% of Reviews opens in the app carry no property id, and CleverTap data is not in this database. CleverTap totals, 9 Sep to 7 Dec: 1,913 people opened Reviews 5,624 times. Fix: rentokmanagerflutter 574.
-- **Read it:** no app event when an owner opens Responses or results. Fix: rentokmanagerflutter 574.
-- **Channel per answer:** answers do not record WhatsApp or pop-up, and link opens are not recorded. Fix: rentok-backend 8724.
+  T(`- **Found it, per owner:** 76% of Reviews opens in the app carry no property id, and CleverTap data is not in this database. CleverTap totals, 9 Sep to 7 Dec: 1,913 people opened Reviews 5,624 times. An app fix is filed.
+- **Read it:** no app event when an owner opens Responses or results. An app fix is filed.
+- **Channel per answer:** answers do not record WhatsApp or pop-up, and link opens are not recorded. An engineering fix is filed.
 - **Notice or feedback:** the product has no survey type; "daily one-question" is the closest stand-in. An engineering fix is filed.
-- **Repeat sends:** daily schedules send the same survey up to 5 times a day. Fix: rentok-backend 8725.
+- **Repeat sends:** daily schedules send the same survey up to 5 times a day. An engineering fix is filed.
 - **Why owners stop:** the product does not ask; the card on why owners stop reads it from what changed. Needs a product decision.`, 5),
   H("Words on this page"),
   T(`- **Active property:** Rs 100 or more collected in the last 90 days, from RentOk's list of active properties. Test, deleted and locked properties and RentOk's own plans account are left out.
@@ -202,13 +205,13 @@ A fifth list, **owners who opened Reviews but never sent**, cannot be built yet:
 - **Heard from tenants:** at least one answered survey.
 - **Power / hearing from tenants in 3 of the last 4 months:** answers in 3 of the last 4 calendar months, one of them in the last 30 days. Not every month: one month can be missed. **Regular:** last 30 days and 2 of the last 4 months. **Light:** last 30 days only. **Slipping:** last answer 31 to 60 days ago. **Dormant:** answers before, none in 60 days.
 - **Went silent:** had an answer in the 30 days before the week, none in the 30 days up to its end.
-- **WhatsApp / pop-up only:** WhatsApp goes out only for 9 owner accounts on a backend list. Everyone else's tenants see a "Review Required!" pop-up in the tenant app for 2 days.
+- **WhatsApp / pop-up only:** WhatsApp goes out only for 9 owner accounts RentOk switched it on for by hand. Everyone else's tenants see a "Review Required!" pop-up in the tenant app for 2 days.
 - **Daily one-question sends:** surveys with one question on an active daily schedule, mostly rule notices.
 - **NPS:** % of 9 to 10 answers minus % of 0 to 6 answers.`, 8),
 ];
 
 require('./spec_add.js')(module.exports = { dashboardId: 263, tabName: "Reviews", NEW, NOTE, TITLE, layout, Q, ORDER: { levels_sent: "ladder", owner_levels_sent: "ladder" } });
 const SQLKEY = { reach_tbl: "reach" };
-NEW.weekly_tbl.sql = NEW.weekly.sql; NEW.nps.sql = Q.nps;
+NEW.weekly_tbl.sql = NEW.weekly.sql; NEW.nps.sql = Q.nps; for (const k of ["never_props", "never_owners", "coverage"]) NEW[k].sql = Q[k];
 const sqlOf = (k) => NEW[k]?.sql ?? Q[SQLKEY[k] ?? k];
 Object.assign(module.exports, { sqlOf });

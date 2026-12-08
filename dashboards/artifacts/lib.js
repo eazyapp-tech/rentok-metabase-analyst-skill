@@ -15,7 +15,7 @@ window.AD = (() => {
   function kpi(el, k) {
     const rows = rowsOf(k); if (!rows || !rows.length) return wait(el, k); el.classList.remove('dash-skeleton');
     const c = cols(k), last = rows.length - 1, vcol = c.length > 1 && rows.length > 1 ? c[1] : c[c.length - 1];
-    const v = document.createElement('div'); v.className = 'ad-big'; v.textContent = cell(rows[last][vcol]);
+    const v = document.createElement('div'); v.className = 'ad-big'; v.textContent = cell(rows[last][vcol]) + (/^of /.test(vcol) ? '%' : ''); // share cards are named "of active ..."
     v.dataset.source = k; v.dataset.field = vcol; v.dataset.row = String(last);
     const parts = [v];
     if (rows.length > 1) { const p = document.createElement('div'); p.className = 'ad-prev';

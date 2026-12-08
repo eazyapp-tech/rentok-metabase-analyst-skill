@@ -75,7 +75,7 @@ const NEW = {
   ex_tasks_pct: { name: "Tasks · share of task rows submitted", display: "scalar", vs: sfx("of task rows created", "% of task rows created in 30 days"),
     sql: `WITH ${BASE}, ${TI} SELECT ${pct("COUNT(*) FILTER (WHERE created_at>=now()-interval '30 days' AND submitted_at IS NOT NULL)", "COUNT(*) FILTER (WHERE created_at>=now()-interval '30 days')")} AS "of task rows created" FROM ti` },
   ex_lever: { name: "Tasks · What this means, and the biggest lever", display: "table", vs: {},
-    sql: `WITH ${FACTS} SELECT 'RentOk created ' || SUM(sent30) || ' task rows at ' || COUNT(*) FILTER (WHERE sent30>0) || ' active properties in the last 30 days, but a task was submitted at only '
+    sql: `WITH ${FACTS} SELECT 'RentOk created ' || to_char(SUM(sent30),'FM99,99,999') || ' task rows at ' || COUNT(*) FILTER (WHERE sent30>0) || ' active properties in the last 30 days, but a task was submitted at only '
       || COUNT(*) FILTER (WHERE sent30>0 AND done30>0) || ' of them. ' || COUNT(*) FILTER (WHERE own_on AND sent30>0 AND done30=0) || ' properties have owner checklists running with nothing submitted, and '
       || COUNT(*) FILTER (WHERE rc_on AND rc_done30=0) || ' have room cleaning on with nothing done. Biggest lever: get the teams already getting tasks to submit them (the first list under Who should we act on), and fix daily room cleaning, which almost never works today.' AS "What this means, and the biggest lever" FROM f` },
   chain: { name: "Tasks · The chain, step by step", display: "table", vs: {},
