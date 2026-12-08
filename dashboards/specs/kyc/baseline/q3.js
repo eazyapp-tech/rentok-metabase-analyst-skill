@@ -1,0 +1,2 @@
+const mb=require('../../../mb.js');
+(async()=>{await mb.login();const r=await mb.run(`SELECT COUNT(*) campaigns, COUNT(DISTINCT campaign_id) ids, (SELECT COUNT(*) FROM (SELECT campaign_id FROM property_review_campaigns GROUP BY 1 HAVING COUNT(DISTINCT property_templates_id)>1) z) ids_multi_tpl, (SELECT COUNT(*) FROM (SELECT campaign_id FROM property_review_campaigns GROUP BY 1 HAVING COUNT(DISTINCT property_id)>1) z) ids_multi_prop FROM property_review_campaigns`);console.log(JSON.stringify(r));})();
