@@ -164,3 +164,15 @@ A stronger answer should include:
 - whether an app cross-check happened
 - whether anomaly checks were run
 - a confidence label that actually reflects the risk
+
+## Dates with no zone: which clock each column uses (checked 9 Dec 2026)
+
+Metabase runs the database session in UTC. Columns typed `timestamp without time zone` are not all on the same clock. Measured by comparing each column's newest value with `now()`:
+
+| Column | Stored as | Month in India time |
+|---|---|---|
+| `kyc_history.created_at`, `kyc_requests.created_at`, `kyc_payments.created_at`, `task_instance.created_at`, `task_instance.submitted_at`, `tenant_agreement_state.created_at` | UTC clock | `date_trunc('month', (c AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Kolkata')` |
+| `invoices.paid_date`, `payments.paid_date`, `complaints.created_at`, `stamp_agreements.agreement_sign_date` | India clock | `date_trunc('month', c)`, and compare with `now() AT TIME ZONE 'Asia/Kolkata'` |
+| `property_review_campaign*.created_at`, `tenant_checklist.created_at`, `settlement_deductions.created_at`, `meta_message_billing.*_at` | with time zone | `c AT TIME ZONE 'Asia/Kolkata'` |
+
+Trap: `c AT TIME ZONE 'Asia/Kolkata'` on a UTC-clock column without a zone moves it the wrong way, 11 hours off India time. `tenant.date_of_joining` is a date: compare it with `(now() AT TIME ZONE 'Asia/Kolkata')::date`, not `current_date`, which is the UTC date until 5:30 AM IST. 602 invoices carry paid dates in the future (some in year 3025): give every window an upper bound.
