@@ -172,6 +172,26 @@ A check that only compares two cards built on the same assumption proves nothing
 - **Add-on money is in Sales Hub bills.** Invoices on the RentOk plans account (`Rt7Oa2L3A4PiHb0NvSh2rQvods93`, test portfolios 1, 6, 7, 8, 9 left out), told apart by the free-text `due_type`. KYC packs (often with stamps and police verification) were Rs 10.2 lakh in 30 days, against Rs 12,108 bought in the app. Never value KYC money from `kyc_payments` alone.
 - **Autopay fees come from the payment.** Use `payments.non_settlement_amount` minus the platform fee on the same payment; `settlement_deductions` misses about 2,300 fees from mid October to mid November. `payment_gateway` can be null: wrap any test on it in `COALESCE(..., false)` before `NOT`.
 
+## Step 3b. Every card must be readable, not only right
+
+Born 9 Dec 2026: on Reviews, the "Is it growing?" chart passed every number check, and Sanchay still could not read it. It mixed bars and a line on two axes, its rows did not add up (a "came back" group was missing), and its series order looked random. Checks that prove a number is right do not prove a reader understands the card. Each card meets all of these before it ships:
+
+| # | Rule | Checked by |
+|---|---|---|
+| 1 | The title is a question or a plain statement. | fresh-eyes pass |
+| 2 | Every label uses the app's words. | fresh-eyes pass |
+| 3 | No two columns or series share a name. | verify.js |
+| 4 | Order: time runs oldest to newest; steps and ladders in chain order (declare them in the spec's ORDER); categories largest first. | verify.js (time, categories) |
+| 5 | No negative or mixed-sign bars or stacks (a score such as NPS may dip below zero on a line). A flow (in and out) is a table with + and - columns, not a chart. | verify.js |
+| 6 | Units are named (axis title or the series name says properties, tenants, Rs...). One unit per chart. | verify.js |
+| 7 | Counts first, the share beside them. | fresh-eyes pass |
+| 8 | A one-line "what this says" note sits under the title. | verify.js |
+| 9 | Empty or zero rows are explained in the note. | fresh-eyes pass |
+| 10 | Totals add up, and the figure that adds up is on the card. A flow table: start + in - out = end on every row, and each row starts where the last one ended. | verify.js |
+| 11 | No card repeats another. A chart and the table of its numbers may sit together; nothing else is shown twice. | fresh-eyes pass |
+
+**The fresh-eyes pass.** Screenshot every card. Give the screenshots, without the spec, to a different model (Codex) acting as Srijan, the CEO: one sentence per card on what it tells him and what he would do. A card he misreads or cannot explain fails and gets fixed, then the pass runs again on the fixed cards. Script: `review/fresh_eyes.py`.
+
 ## Step 4. Review, then hand over
 
 1. Run `verify.js`.

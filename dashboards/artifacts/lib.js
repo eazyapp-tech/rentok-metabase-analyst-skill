@@ -41,10 +41,10 @@ window.AD = (() => {
     el.replaceChildren(...out);
   }
 
-  function chart(el, k) {
+  function chart(el, k, metrics) {
     const rows = rowsOf(k); if (!rows || rows.length < 2) { if (!rows) return wait(el, k); el.replaceChildren(); return; }
     el.classList.remove('dash-skeleton');
-    const c = cols(k), x = c[0], ys = numCols(k, rows).slice(0, 4); if (!ys.length) { el.replaceChildren(); return; }
+    const c = cols(k), x = c[0], ys = (metrics?.length ? metrics.filter((m) => c.includes(m)) : numCols(k, rows)).slice(0, 4); if (!ys.length) { el.replaceChildren(); return; }
     const W = Math.max(280, el.clientWidth || 600), H = 220, m = { t: 12, r: 12, b: 28, l: 56 };
     const sx = d3.scalePoint(rows.map((r) => cell(r[x])), [m.l, W - m.r]).padding(0.3);
     const max = d3.max(rows, (r) => d3.max(ys, (y) => Number(r[y]) || 0)) || 1, sy = d3.scaleLinear([0, max], [H - m.b, m.t]).nice();

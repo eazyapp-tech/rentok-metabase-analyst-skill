@@ -1,14 +1,40 @@
 <meta name="dash-one-writer">
 <meta name="dash-form" content="dashboard">
-<link rel="stylesheet" href="style.css">
+<style>
+.ad { font-family: var(--font-anthropic-sans); color: var(--color-fg); display: grid; gap: var(--cds-gap-lg); max-width: 1200px; }
+.ad h1 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0 0 var(--cds-gap-sm); }
+.ad h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: var(--cds-gap-lg) 0 0; }
+.ad h3 { font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); margin: 0 0 var(--cds-gap-xs); }
+.ad-lead { font-size: var(--cds-font-size-heading); line-height: 1.4; margin: 0 0 var(--cds-gap-sm); }
+.ad-meta, .ad-note { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin: 0 0 var(--cds-gap-sm); }
+.ad-text p, .ad-text li, header p, header li { line-height: 1.5; max-width: 75ch; }
+.ad-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--cds-gap-md); }
+.ad-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); min-width: 0; }
+.ad-label { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin-bottom: var(--cds-gap-xs); }
+.ad-big { font-family: var(--font-anthropic-serif); font-size: var(--cds-font-size-title); font-variant-numeric: tabular-nums; }
+.ad-prev { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+.ad-scroll { overflow-x: auto; max-height: 560px; overflow-y: auto; }
+.ad-table { border-collapse: collapse; width: 100%; font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; }
+.ad-table th { text-align: left; color: var(--color-fg-muted); font-weight: var(--cds-font-weight-medium); position: sticky; top: 0; background: var(--color-panel); }
+.ad-table th, .ad-table td { padding: 6px 8px; border-bottom: 1px solid var(--color-border-line); vertical-align: top; }
+.ad-table td.num { text-align: right; white-space: nowrap; }
+.ad-tablebox { min-height: 40px; }
+.ad-chartbox { position: relative; min-height: 0; margin-bottom: var(--cds-gap-sm); }
+.ad-chart { position: relative; }
+.ad-axis text { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); }
+.ad-axis path, .ad-axis line { stroke: var(--cds-chart-axis); }
+.ad-tip { position: absolute; top: 0; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: 6px 8px; font-size: var(--cds-font-size-caption); pointer-events: none; min-width: 140px; }
+.ad-legend { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); font-size: var(--cds-font-size-caption); color: var(--cds-text-secondary); }
+.ad-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+.ad-more { font: inherit; background: none; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: 2px 8px; cursor: pointer; color: var(--color-fg); }
+@media print { .ad-scroll { max-height: none; } }
+</style>
 <div class="ad">
 <header id="top"><h1>Tasks: do property teams complete the tasks owners set?</h1>
-<p class="ad-lead" data-draw="lever" data-source="ex_lever" data-field="What this means, and the biggest lever">—</p>
+<p class="ad-lead dash-skeleton" data-draw="lever">—</p>
 <p class="ad-meta">Numbers as of <span class="dash-skeleton" data-draw="updated" data-source="snapshot">—</span>. Refreshed every morning at 8 AM IST from production. Filters (Sales Hub, level, owner search) and full lists are on the <a href="https://metabase.rentok.com/dashboard/265" target="_blank" rel="noopener">Metabase dashboard</a>.</p>
-<ul></ul>
 <p><strong>The goal:</strong> every active property uses Tasks. Active = Rs 100 or more collected in the last 90 days.</p>
-<p><strong>The headline (Sanchay, 8 Dec 2026):</strong> active properties where the team completed at least one task in the last 30 days. Completed means submitted through the task link; who submitted is not checked yet (backend issue 8738). RentOk creates task rows by itself on every run, so rows created do not count.</p>
-<p><strong>How to read this page:</strong> each heading is a question. Each card's note (the i next to its title) says what it counts. Words are in the glossary at the bottom. Counts cover the 30 days up to now unless a card says otherwise; months and weeks are IST. History is counted among properties active today. The Sales Hub filter changes every card. The Level filter changes only the two tables in section 7. Type part of an owner or property name in <strong>Owner or property</strong> to narrow the lists in sections 6 and 7. The table in section 7 holds every active property: pick a level to get a working list.</p>
+<p><strong>The headline (Sanchay, 8 Dec 2026):</strong> active properties where the team completed at least one task in the last 30 days. Completed means submitted through the task link; who submitted is not checked yet (backend issue 8738). RentOk creates task rows by itself on every run, so rows created do not count.</p><p><strong>How to read this page:</strong> each heading is a question, and the line under each card title says what it counts. Counts cover the 30 days up to now unless a card says otherwise; months and weeks are IST. Point at a chart for its numbers, and open Sources to see any card's rows.</p>
 </header>
 <h2 id="at-a-glance">At a glance</h2>
 <div class="ad-kpis">
@@ -31,7 +57,7 @@
 <div class="ad-chartbox" data-draw="trend-chart" data-source="trend"></div>
 <div class="dash-skeleton ad-tablebox" data-draw="trend" data-source="trend" data-fetchpriority="low">—</div></section>
 <h2 id="3-is-it-growing">3. Is it growing?</h2>
-<section class="ad-card ad-wide" id="weekly"><h3>Week by week: properties submitting, tasks submitted</h3><p class="ad-note">Each week, active properties where a task was submitted, and how many tasks. The current week is not finished.</p>
+<section class="ad-card ad-wide" id="weekly"><h3>Week by week: properties submitting a task</h3><p class="ad-note">Active properties where a task was submitted each week (IST). The current week is not finished. The tasks submitted each week are in the table under it.</p>
 <div class="ad-chartbox" data-draw="weekly-chart" data-source="weekly"></div>
 <div class="dash-skeleton ad-tablebox" data-draw="weekly" data-source="weekly" data-fetchpriority="low">—</div></section>
 <h2 id="4-how-many-properties-at-each-level">4. How many properties at each level?</h2>

@@ -6,6 +6,8 @@ const FIL = `[[AND CASE {{saleshub}} WHEN 'Any Sales Hub account' THEN x.saleshu
 const BASE = `base AS MATERIALIZED (SELECT x.property_id, x.pg_id, x.pg_name, x.saleshub_paid_owner FROM {{#1480-active-rentok-properties-base}} x WHERE TRUE ${FIL})`;
 const NOW = `(now() AT TIME ZONE 'Asia/Kolkata')`, M0 = `date_trunc('month', ${NOW})`;
 const IST = (c) => `(${c} AT TIME ZONE 'Asia/Kolkata')::date`;
+// created_at, submitted_at and the like are stored as UTC clock time with no zone (checked 9 Dec 2026 against now()); invoices.paid_date is stored as India clock time
+const ISTU = (c) => `((${c} AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Kolkata')::date`;
 const PLANS = "Rt7Oa2L3A4PiHb0NvSh2rQvods93"; // the RentOk plans account: Sales Hub bills are invoices on its properties
 // KYC bills in Sales Hub: due types with KYC in the name (KYC Credits, with stamps, with police verification); test portfolios 1, 6, 7, 8, 9 left out
 const SHK = `shk AS (SELECT COUNT(*) FILTER (WHERE i.paid_date>=now()-interval '30 days') n30, COALESCE(SUM(i.paid_amount) FILTER (WHERE i.paid_date>=now()-interval '30 days'),0) rs30,
@@ -24,14 +26,14 @@ const CR = `acct AS MATERIALIZED (SELECT DISTINCT pg_id FROM base),
  cr AS MATERIALIZED (SELECT a.pg_id, COALESCE(cg.given,0)-COALESCE(cu.used,0) left_, COALESCE(cu.used30,0) used30 FROM acct a LEFT JOIN cg USING(pg_id) LEFT JOIN cu USING(pg_id))`;
 const FACTS = `${BASE}, ${TB}, ${CR},
  ten AS (SELECT tb.property_id, COUNT(*) FILTER (WHERE tb.status=1) act, COUNT(*) FILTER (WHERE tb.status=1 AND vt.tenant_uuid IS NOT NULL) act_ver,
-   COUNT(*) FILTER (WHERE tb.status IN (0,1) AND tb.doj > current_date-30 AND tb.doj <= current_date) mi30,
-   COUNT(*) FILTER (WHERE tb.status IN (0,1) AND tb.doj > current_date-30 AND tb.doj <= current_date AND vt.tenant_uuid IS NOT NULL) mi30_ver,
-   COUNT(*) FILTER (WHERE tb.status IN (0,1) AND tb.doj > current_date-90 AND tb.doj <= current_date) mi90,
+   COUNT(*) FILTER (WHERE tb.status IN (0,1) AND tb.doj > (now() AT TIME ZONE 'Asia/Kolkata')::date-30 AND tb.doj <= (now() AT TIME ZONE 'Asia/Kolkata')::date) mi30,
+   COUNT(*) FILTER (WHERE tb.status IN (0,1) AND tb.doj > (now() AT TIME ZONE 'Asia/Kolkata')::date-30 AND tb.doj <= (now() AT TIME ZONE 'Asia/Kolkata')::date AND vt.tenant_uuid IS NOT NULL) mi30_ver,
+   COUNT(*) FILTER (WHERE tb.status IN (0,1) AND tb.doj > (now() AT TIME ZONE 'Asia/Kolkata')::date-90 AND tb.doj <= (now() AT TIME ZONE 'Asia/Kolkata')::date) mi90,
    COUNT(*) FILTER (WHERE tb.status=1 AND tb.flag AND vt.tenant_uuid IS NULL) old_flag
    FROM tb LEFT JOIN vt ON vt.tenant_uuid=tb.id GROUP BY 1),
  agg AS (SELECT property_id, COUNT(*) FILTER (WHERE vs=1 AND created_at>=now()-interval '30 days') ok30, COUNT(*) FILTER (WHERE created_at>=now()-interval '30 days') try30,
    COUNT(DISTINCT tenant_uuid) FILTER (WHERE vs=1 AND created_at>=now()-interval '30 days') ten30, MAX(created_at) FILTER (WHERE vs=1) last_ver,
-   COUNT(DISTINCT date_trunc('month', created_at AT TIME ZONE 'Asia/Kolkata')) FILTER (WHERE vs=1 AND created_at AT TIME ZONE 'Asia/Kolkata' >= ${M0} - interval '3 months') m4
+   COUNT(DISTINCT date_trunc('month', (created_at AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Kolkata')) FILTER (WHERE vs=1 AND (created_at AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Kolkata' >= ${M0} - interval '3 months') m4
    FROM kh GROUP BY 1),
  f AS (SELECT b.property_id, b.pg_id, b.pg_name, b.saleshub_paid_owner paid, (p.do_tenant_kyc AND COALESCE(p.tenant_kyc_setting,0)<>0) sw_on,
    CASE COALESCE(p.tenant_kyc_setting,0) WHEN 1 THEN 'All tenants' WHEN 2 THEN 'Short stay only' WHEN 3 THEN 'Long stay only' ELSE 'Off' END setting,
@@ -61,7 +63,7 @@ const ax = (x, y) => ({ "graph.x_axis.title_text": x, "graph.y_axis.title_text":
 
 // as of now and 30 days ago, for "change vs last month"
 const ASOF = `${BASE},
- r AS MATERIALIZED (SELECT t.property_id, k.created_at, date_trunc('month', k.created_at AT TIME ZONE 'Asia/Kolkata') mm FROM kyc_history k JOIN tenant t ON t.id=k.tenant_uuid JOIN base b ON b.property_id=t.property_id
+ r AS MATERIALIZED (SELECT t.property_id, k.created_at, date_trunc('month', (k.created_at AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Kolkata') mm FROM kyc_history k JOIN tenant t ON t.id=k.tenant_uuid JOIN base b ON b.property_id=t.property_id
    WHERE k.verification_status=1 AND k.created_at >= now() - interval '200 days'),
  t(k, tt) AS (VALUES (0, now()), (1, now() - interval '30 days')),
  p AS (SELECT t.k, r.property_id, MAX(r.created_at) la, COUNT(DISTINCT r.mm) FILTER (WHERE r.mm >= date_trunc('month', t.tt AT TIME ZONE 'Asia/Kolkata') - interval '3 months') m4 FROM t JOIN r ON r.created_at <= t.tt GROUP BY 1,2)`;
@@ -72,7 +74,7 @@ const ACT = (where, order = "SUM(l.act_unver) DESC") => `WITH ${FACTS}, ${OWN}, 
  l AS (SELECT f.* FROM f WHERE ${where.replace(/\bl\./g, 'f.')})
  SELECT MAX(COALESCE(own.nm, l.pg_id)) AS "Owner", COALESCE(MAX(pm.nm), 'not assigned') AS "Portfolio manager", COUNT(*) AS "Properties",
   SUM(l.act) AS "Active tenants", SUM(l.act_unver) AS "Not verified", ${pct("SUM(l.act_ver)", "SUM(l.act)")} AS "% verified", SUM(l.mi30) AS "Moved in (30 days)", SUM(l.mi30_unver) AS "Moved in, not verified",
-  ${RS} * SUM(l.mi30_unver) AS "Rs left from new tenants", MIN(l.credits_left) AS "KYC Credits left (lowest account)", ${IST("MAX(l.last_ver)")} AS "Last tenant verified",
+  ${RS} * SUM(l.mi30_unver) AS "Rs left from new tenants", MIN(l.credits_left) AS "KYC Credits left (lowest account)", ${ISTU("MAX(l.last_ver)")} AS "Last tenant verified",
   LEFT(string_agg(l.pg_name || ' (' || l.act_unver || ')', ', ' ORDER BY l.act_unver DESC), 110) AS "Biggest properties (not verified)"
  FROM l LEFT JOIN own ON own.pg_id=l.pg_id LEFT JOIN pm ON pm.pg_id=l.pg_id WHERE TRUE ${OWNF("l.pg_id", "l.pg_name")} GROUP BY l.pg_id ORDER BY ${order} LIMIT 15`;
 
@@ -130,21 +132,21 @@ const NEW = {
   rev_month: { name: "KYC · Month by month: credits used and credits given", display: "combo", vs: { "graph.dimensions": ["Month"], "graph.metrics": ["Credits used", "Bought in the app", "Free with a new property", "Added by the RentOk team"], ...ax("Month (IST)", "KYC Credits") },
     sql: `WITH ${BASE}, acct AS MATERIALIZED (SELECT DISTINCT pg_id FROM base),
  m AS (SELECT generate_series(date '2026-01-01', ${M0}::date, interval '1 month') mm),
- u AS (SELECT date_trunc('month', created_at AT TIME ZONE 'Asia/Kolkata') mm, COUNT(*) n FROM kyc_requests WHERE user_type=1 AND kyc_type=1 AND pg_id IN (SELECT pg_id FROM acct) AND created_at>='2025-12-31' GROUP BY 1),
- g AS (SELECT date_trunc('month', created_at AT TIME ZONE 'Asia/Kolkata') mm, SUM(credits_allotted) FILTER (WHERE amount_paid>0) b, SUM(amount_paid) FILTER (WHERE amount_paid>0) rs,
+ u AS (SELECT date_trunc('month', (created_at AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Kolkata') mm, COUNT(*) n FROM kyc_requests WHERE user_type=1 AND kyc_type=1 AND pg_id IN (SELECT pg_id FROM acct) AND created_at>='2025-12-31' GROUP BY 1),
+ g AS (SELECT date_trunc('month', (created_at AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Kolkata') mm, SUM(credits_allotted) FILTER (WHERE amount_paid>0) b, SUM(amount_paid) FILTER (WHERE amount_paid>0) rs,
    SUM(credits_allotted) FILTER (WHERE COALESCE(amount_paid,0)=0 AND payment_gateway='new_property') fr, SUM(credits_allotted) FILTER (WHERE COALESCE(amount_paid,0)=0 AND payment_gateway<>'new_property') tm
    FROM kyc_payments WHERE pg_id IN (SELECT pg_id FROM acct) AND created_at>='2025-12-31' GROUP BY 1),
- shm AS (SELECT date_trunc('month', i.paid_date AT TIME ZONE 'Asia/Kolkata') mm, SUM(i.paid_amount) rs FROM invoices i JOIN property p ON p.id=i.property_fk_id
+ shm AS (SELECT date_trunc('month', i.paid_date) mm, SUM(i.paid_amount) rs FROM invoices i JOIN property p ON p.id=i.property_fk_id
    WHERE p.pg_id='${PLANS}' AND p.pg_number NOT IN (1,6,7,8,9) AND i.is_active=1 AND i.due_type ILIKE '%KYC%' AND i.paid_date>='2025-12-31' GROUP BY 1)
  SELECT to_char(m.mm,'Mon YYYY') AS "Month", COALESCE(u.n,0) AS "Credits used", COALESCE(g.b,0) AS "Bought in the app", COALESCE(g.fr,0) AS "Free with a new property", COALESCE(g.tm,0) AS "Added by the RentOk team",
   COALESCE(g.rs,0) AS "Rs received in the app", ${RS}*COALESCE(g.tm,0) AS "Rs from team-added credits (average Rs ${RS})", COALESCE(g.rs,0)+${RS}*COALESCE(g.tm,0) AS "Rs total (in the app + team-added at Rs ${RS})", ${RS}*COALESCE(u.n,0) AS "Rs value of credits used (average Rs ${RS})", COALESCE(shm.rs,0) AS "Rs collected in Sales Hub, KYC bills"
  FROM m LEFT JOIN u ON u.mm=m.mm LEFT JOIN g ON g.mm=m.mm LEFT JOIN shm ON shm.mm=m.mm ORDER BY m.mm` },
-  weekly: { name: "KYC · Week by week: properties verifying, tenants verified", display: "combo", vs: { "graph.dimensions": ["Week starting"], "graph.metrics": ["Properties that verified a tenant", "Tenants verified"], ...ax("Week starting (IST)", "") },
+  weekly: { name: "KYC · Week by week: properties verifying, tenants verified", display: "line", vs: { "graph.dimensions": ["Week starting"], "graph.metrics": ["Properties that verified a tenant"], ...ax("Week starting (IST)", "Properties"), "graph.show_values": true },
     sql: `WITH ${BASE}, ${TB}, w AS (SELECT generate_series(date_trunc('week', ${NOW}) - interval '11 weeks', date_trunc('week', ${NOW}), interval '1 week') ws)
  SELECT w.ws::date AS "Week starting", COUNT(DISTINCT kh.property_id) AS "Properties that verified a tenant", COUNT(DISTINCT kh.tenant_uuid) AS "Tenants verified"
- FROM w LEFT JOIN kh ON kh.vs=1 AND kh.created_at AT TIME ZONE 'Asia/Kolkata' >= w.ws AND kh.created_at AT TIME ZONE 'Asia/Kolkata' < w.ws + interval '1 week' GROUP BY 1 ORDER BY 1` },
+ FROM w LEFT JOIN kh ON kh.vs=1 AND (kh.created_at AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Kolkata' >= w.ws AND (kh.created_at AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Kolkata' < w.ws + interval '1 week' GROUP BY 1 ORDER BY 1` },
   movein_month: { name: "KYC · Month by month: tenants who moved in, and how many are verified", display: "combo", vs: { "graph.dimensions": ["Month joined"], "graph.metrics": ["Moved in", "Verified"], ...ax("Month joined (IST)", "Tenants") },
-    sql: `WITH ${BASE}, mi AS MATERIALIZED (SELECT t.id, date_trunc('month', t.date_of_joining::date) mm FROM tenant t JOIN base b ON b.property_id=t.property_id WHERE t.status IN (0,1) AND t.date_of_joining::date BETWEEN '2026-01-01' AND current_date),
+    sql: `WITH ${BASE}, mi AS MATERIALIZED (SELECT t.id, date_trunc('month', t.date_of_joining::date) mm FROM tenant t JOIN base b ON b.property_id=t.property_id WHERE t.status IN (0,1) AND t.date_of_joining::date BETWEEN '2026-01-01' AND (now() AT TIME ZONE 'Asia/Kolkata')::date),
  v AS MATERIALIZED (SELECT DISTINCT k.tenant_uuid FROM kyc_history k JOIN mi ON mi.id=k.tenant_uuid WHERE k.verification_status=1)
  SELECT to_char(mi.mm,'Mon YYYY') AS "Month joined", COUNT(*) AS "Moved in", COUNT(v.tenant_uuid) AS "Verified", ${pct("COUNT(v.tenant_uuid)", "COUNT(*)")} AS "% verified"
  FROM mi LEFT JOIN v ON v.tenant_uuid=mi.id GROUP BY mi.mm ORDER BY mi.mm` },
@@ -154,7 +156,7 @@ const NEW = {
   owner_levels: { name: "KYC · Levels, owner accounts", display: "table", vs: {},
     sql: `WITH ${FACTS}, o AS (SELECT pg_id, MIN(lvl) best FROM f GROUP BY 1) SELECT best AS "Level", COUNT(*) AS "Owner accounts" FROM o GROUP BY 1 ORDER BY 1` },
   keep: { name: "KYC · Do properties keep verifying? By month of the first one", display: "table", vs: {},
-    sql: `WITH ${BASE}, ${TB}, pm_ AS (SELECT DISTINCT property_id, date_trunc('month', created_at AT TIME ZONE 'Asia/Kolkata') mm FROM kh WHERE vs=1),
+    sql: `WITH ${BASE}, ${TB}, pm_ AS (SELECT DISTINCT property_id, date_trunc('month', (created_at AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Kolkata') mm FROM kh WHERE vs=1),
  fst AS (SELECT property_id, MIN(mm) f FROM pm_ GROUP BY 1)
  SELECT to_char(fst.f,'Mon YYYY') AS "First tenant verified", COUNT(*) AS "Properties",
   CASE WHEN fst.f + interval '1 month' < ${M0} THEN (COUNT(*) FILTER (WHERE EXISTS (SELECT 1 FROM pm_ x WHERE x.property_id=fst.property_id AND x.mm=fst.f + interval '1 month')))::text ELSE 'not measurable yet' END AS "Still verifying next month",
@@ -179,14 +181,14 @@ const NEW = {
     sql: `WITH ${FACTS}, ${OWN}, ${PM}
  SELECT f.pg_name AS "Property", own.nm AS "Owner", pr.city AS "City", COALESCE(pm.nm,'not assigned') AS "Portfolio manager", f.lvl AS "Level", f.setting AS "KYC setting",
   f.act AS "Active tenants", f.act_ver AS "Verified", f.act_unver AS "Not verified", f.mi30 AS "Moved in (30 days)", f.mi30_unver AS "Moved in, not verified",
-  f.credits_left AS "KYC Credits left (owner account)", ${IST("f.last_ver")} AS "Last tenant verified", ${NEXT} AS "Next action"
+  f.credits_left AS "KYC Credits left (owner account)", ${ISTU("f.last_ver")} AS "Last tenant verified", ${NEXT} AS "Next action"
  FROM f JOIN property pr ON pr.id=f.property_id LEFT JOIN own ON own.pg_id=f.pg_id LEFT JOIN pm ON pm.pg_id=f.pg_id
  WHERE TRUE [[AND f.lvl = {{level}}]] ${OWNF("f.pg_id", "f.pg_name")} ORDER BY f.lvl, f.act_unver DESC` },
   owners_lvl: { name: "KYC · Which owners, at what level", display: "table", vs: {},
     sql: `WITH ${FACTS}, ${OWN}, ${PM}
  SELECT MAX(COALESCE(own.nm, f.pg_id)) AS "Owner", COALESCE(MAX(pm.nm),'not assigned') AS "Portfolio manager", MIN(f.lvl) AS "Best level", COUNT(*) AS "Active properties",
   SUM(f.act) AS "Active tenants", SUM(f.act_unver) AS "Not verified", SUM(f.mi30_unver) AS "Moved in, not verified (30 days)", ${RS}*SUM(f.mi30_unver) AS "Rs left from new tenants",
-  MIN(f.credits_left) AS "KYC Credits left (lowest account)", ${IST("MAX(f.last_ver)")} AS "Last tenant verified"
+  MIN(f.credits_left) AS "KYC Credits left (lowest account)", ${ISTU("MAX(f.last_ver)")} AS "Last tenant verified"
  FROM f LEFT JOIN own ON own.pg_id=f.pg_id LEFT JOIN pm ON pm.pg_id=f.pg_id
  WHERE TRUE ${OWNF("f.pg_id", "f.pg_name")} GROUP BY f.pg_id HAVING TRUE [[AND MIN(f.lvl) = {{level}}]] ORDER BY SUM(f.act_unver) DESC` },
 };
@@ -201,7 +203,8 @@ const NOTE = {
   chain: "Each step is counted on its own, not as a funnel: a property can verify a tenant who joined earlier, or have KYC switched off and still verify from the manager app.",
   rev_now: "One KYC Credit per Aadhaar check. Credits belong to the owner account. Prices (Sanchay, 8 Dec 2026): credits the RentOk team adds by hand are paid outside the app, at an average Rs 49 a credit; credits bought in the app are shown at their actual amounts (list price Rs 99). Credits used, money left on the table and blocked are valued at the average Rs 49. Free credits come only with a new property (5 each). Recorded cash for KYC packs sold by the RentOk team is the Sales Hub bills row: bills on the RentOk plans account whose due type names KYC, collected in the last 30 days, every owner billed (the Sales Hub filter does not change it). Those packs often include stamp papers and police verification, so that row is KYC, stamp and police money together; the next row is KYC Credits alone.",
   rev_month: "KYC Credits used (one per Aadhaar check) against credits given, by month (IST), for owner accounts with an active property. Rs received in the app is cash for credits bought in the app. Team-added credits are paid outside the app, valued at the average Rs 49 (Sanchay, 8 Dec 2026). The last column is recorded cash: Sales Hub bills whose due type names KYC, by the month they were paid (IST), including packs with stamps and police verification.",
-  weekly: "Each week, active properties where a tenant was verified, and how many tenants. The current week is not finished.",
+  weekly: "Active properties where a tenant was verified each week (IST). The current week is not finished. The tenants verified each week are in the table under it.",
+  weekly_tbl: "The same weeks in time order: properties, and tenants verified. One tenant or task counts once per week.",
   movein_month: "Tenants by the month they joined, and how many of them have passed a KYC check. Staying and moved-out tenants both count. Recent months can still rise as tenants verify late.",
   levels: "Every active property gets one level. On, never verified = KYC setting on, no tenant ever verified. Switched off, never verified = KYC setting off and nobody ever verified. A property that is off now but verified before keeps its use level; the switched-off list in section 6 has them all.",
   owner_levels: "An owner account takes the best level of any of its properties.",
@@ -224,7 +227,7 @@ const TITLE = {
   ex_props_pct: "of active properties", ex_power_pct: "of active properties", ex_ten_pct: "of active tenants", ex_mi: "New tenants (30 days): verified, and money left",
   ex_lever: "What this means, and the biggest lever", chain: "The steps, each counted on its own, with owner accounts",
   rev_now: "Revenue: credits used, cash received, money left and blocked", rev_month: "Month by month: KYC Credits used and given",
-  weekly: "Week by week: properties verifying, tenants verified", movein_month: "Month by month: tenants who moved in, and how many are verified",
+  weekly: "Week by week: properties verifying a tenant", weekly_tbl: "Week by week: properties and tenants verified", movein_month: "Month by month: tenants who moved in, and how many are verified",
   levels: "Levels, properties", owner_levels: "Levels, owner accounts", keep: "Do properties keep verifying? By month of the first one",
   method: "How tenants were verified (30 days)", setting: "The KYC setting, and use",
   act_credits: "No KYC Credits left, tenants moving in: top up", act_never: "On, never verified: show how tenants verify",
@@ -249,7 +252,7 @@ const layout = [
   H("2. Revenue: what KYC earns, and what is left on the table"),
   K("rev_now", 24, 7), K("rev_month", 24, 7),
   H("3. Is it growing?"),
-  K("weekly", 24, 7), K("movein_month", 24, 7),
+  K("weekly", 24, 7), K("weekly_tbl", 24, 6), K("movein_month", 24, 7),
   H("4. How many properties at each level?"),
   K("levels", 12, 6), K("owner_levels", 12, 6),
   H("5. Do properties keep verifying?"),
@@ -263,10 +266,10 @@ const layout = [
   K("method", 14, 6), K("setting", 10, 4), K("old_flag", 10, 2),
   H("9. What this page cannot show yet, and what is not in it"),
   T(`- **Who ran the check, tenant or manager:** not recorded on the check.
-- **Credits added by the RentOk team:** no amount is recorded per sale; the page uses Sanchay's average, Rs 49 a credit.
+- **Credits added by the RentOk team:** their cash is in the Sales Hub KYC bills (section 2), but a bill does not say how many credits it holds, so credits used are valued at Sanchay's average, Rs 49 a credit.
 - **What the tenant app shows at 0 credits,** and whether a failed check uses a credit: not checked yet.
 - **Older data:** some tenants are marked Aadhaar verified with no check on record (the card in section 8 counts them). They are counted as not verified.
-- **Not in this dashboard:** online stamping and police verification (sold with eKYC in the owner store), KYC for each party on an agreement, and staff KYC.`, 4),
+- **Not in this dashboard:** online stamping and police verification (sold in KYC packs; the [Add-ons dashboard](https://metabase.rentok.com/dashboard/267) has them), KYC for each party on an agreement, and staff KYC.`, 4),
   H("Words on this page"),
   T(`- **Active property:** Rs 100 or more collected in the last 90 days, from card 1480. Test, deleted and locked properties, the demo property and RentOk's own plans account are left out.
 - **Verified:** the tenant passed a KYC check. **eKYC:** Aadhaar OTP (the code goes to the phone linked to the tenant's Aadhaar), Aadhaar through DigiLocker, Aadhaar e-sign or PAN OTP.
@@ -276,6 +279,7 @@ const layout = [
 - **Power / in 3 of the last 4 months:** tenants verified in 3 of the last 4 calendar months, one of them in the last 30 days. **Regular:** last 30 days and 2 of the last 4 months. **Light:** last 30 days only. **Slipping:** last verified 31 to 60 days ago. **Dormant:** verified before, nothing in 60 days. **On, never verified:** KYC setting on, nobody ever verified. **Switched off, never verified:** KYC setting off and nobody ever verified.`, 7),
 ];
 
+NEW.weekly_tbl = { name: NEW.weekly.name.replace(/·.*/, "· Week by week, the numbers"), display: "table", vs: {}, sql: NEW.weekly.sql };
 const sqlOf = (k) => NEW[k]?.sql;
 const LEVELS = ["1 Power", "2 Regular", "3 Light", "4 Slipping", "5 Dormant", "6 On, never verified", "7 Switched off, never verified"];
 const SH = ["Any Sales Hub account", "Paid plan running today", "Not in Sales Hub"];

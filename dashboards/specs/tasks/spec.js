@@ -4,6 +4,8 @@ const FIL = `[[AND CASE {{saleshub}} WHEN 'Any Sales Hub account' THEN x.saleshu
 const BASE = `base AS MATERIALIZED (SELECT x.property_id, x.pg_id, x.pg_name, x.saleshub_paid_owner FROM {{#1480-active-rentok-properties-base}} x WHERE TRUE ${FIL})`;
 const NOW = `(now() AT TIME ZONE 'Asia/Kolkata')`, M0 = `date_trunc('month', ${NOW})`;
 const IST = (c) => `(${c} AT TIME ZONE 'Asia/Kolkata')::date`;
+// created_at, submitted_at and the like are stored as UTC clock time with no zone (checked 9 Dec 2026 against now()); invoices.paid_date is stored as India clock time
+const ISTU = (c) => `((${c} AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Kolkata')::date`;
 const KIND = `CASE WHEN s.system_purpose='room_cleaning' THEN 'Daily room cleaning' ELSE 'Owner checklist, ' || COALESCE(replace(s.frequency,'_',' '),'one time') END`;
 // every task row of an active property, created by its schedules
 const TI = `ti AS MATERIALIZED (SELECT i.id, s.property_id, i.created_at, i.submitted_at, i.team_member_id, (i.latitude IS NOT NULL) has_loc, (s.system_purpose='room_cleaning') rc, ${KIND} kind
@@ -15,7 +17,7 @@ const FACTS = `${BASE}, ${TI},
  agg AS MATERIALIZED (SELECT property_id, COUNT(*) FILTER (WHERE created_at>=now()-interval '30 days') sent30, COUNT(*) FILTER (WHERE submitted_at>=now()-interval '30 days') done30,
    COUNT(*) FILTER (WHERE submitted_at>=now()-interval '30 days' AND rc) rc_done30, COUNT(DISTINCT team_member_id) FILTER (WHERE submitted_at>=now()-interval '30 days') members30,
    COUNT(*) FILTER (WHERE submitted_at>=now()-interval '30 days' AND has_loc) loc30, MAX(created_at) last_sent, MAX(submitted_at) last_done,
-   COUNT(DISTINCT date_trunc('month', submitted_at AT TIME ZONE 'Asia/Kolkata')) FILTER (WHERE submitted_at AT TIME ZONE 'Asia/Kolkata' >= ${M0} - interval '3 months') m4
+   COUNT(DISTINCT date_trunc('month', (submitted_at AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Kolkata')) FILTER (WHERE (submitted_at AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Kolkata' >= ${M0} - interval '3 months') m4
    FROM ti GROUP BY 1),
  f AS MATERIALIZED (SELECT b.property_id, b.pg_id, b.pg_name, b.saleshub_paid_owner paid, (tp.pg_id IS NOT NULL) has_tpl, (sc.property_id IS NOT NULL) ever_set, COALESCE(sc.act,false) running,
    COALESCE(sc.rc_on,false) rc_on, COALESCE(sc.own_on,false) own_on, COALESCE(a.sent30,0) sent30, COALESCE(a.done30,0) done30, COALESCE(a.rc_done30,0) rc_done30,
@@ -43,7 +45,7 @@ const ax = (x, y) => ({ "graph.x_axis.title_text": x, "graph.y_axis.title_text":
 
 // as of now and 30 days ago, for "change vs last month"
 const ASOF = `${BASE},
- r AS MATERIALIZED (SELECT s.property_id, i.submitted_at, date_trunc('month', i.submitted_at AT TIME ZONE 'Asia/Kolkata') mm FROM task_instance i JOIN task_schedule s ON s.id=i.schedule_id JOIN base b ON b.property_id=s.property_id
+ r AS MATERIALIZED (SELECT s.property_id, i.submitted_at, date_trunc('month', (i.submitted_at AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Kolkata') mm FROM task_instance i JOIN task_schedule s ON s.id=i.schedule_id JOIN base b ON b.property_id=s.property_id
    WHERE i.submitted_at >= now() - interval '200 days'),
  t(k, tt) AS (VALUES (0, now()), (1, now() - interval '30 days')),
  p AS (SELECT t.k, r.property_id, MAX(r.submitted_at) la, COUNT(DISTINCT r.mm) FILTER (WHERE r.mm >= date_trunc('month', t.tt AT TIME ZONE 'Asia/Kolkata') - interval '3 months') m4 FROM t JOIN r ON r.submitted_at <= t.tt GROUP BY 1,2)`;
@@ -53,7 +55,7 @@ const big = (cond) => `WITH ${ASOF} SELECT ${IST("t.tt")} AS "Date", COUNT(p.pro
 const ACT = (where, order = "SUM(l.tenants) DESC") => `WITH ${FACTS}, ${OWN}, ${PM}, ${ACTT},
  l AS (SELECT f.*, COALESCE(act.n,0) tenants FROM f LEFT JOIN act ON act.property_id=f.property_id WHERE ${where.replace(/\bl\.tenants\b/g, 'COALESCE(act.n,0)').replace(/\bl\./g, 'f.')})
  SELECT MAX(COALESCE(own.nm, l.pg_id)) AS "Owner", COALESCE(MAX(pm.nm), 'not assigned') AS "Portfolio manager", COUNT(*) AS "Properties",
-  SUM(l.tenants) AS "Active tenants", SUM(l.sent30) AS "Task rows created (30 days)", SUM(l.done30) AS "Tasks submitted (30 days)", ${IST("MAX(l.last_done)")} AS "Last task submitted",
+  SUM(l.tenants) AS "Active tenants", SUM(l.sent30) AS "Task rows created (30 days)", SUM(l.done30) AS "Tasks submitted (30 days)", ${ISTU("MAX(l.last_done)")} AS "Last task submitted",
   LEFT(string_agg(l.pg_name || ' (' || l.tenants || ')', ', ' ORDER BY l.tenants DESC), 110) AS "Biggest properties (active tenants)"
  FROM l LEFT JOIN own ON own.pg_id=l.pg_id LEFT JOIN pm ON pm.pg_id=l.pg_id WHERE TRUE ${OWNF("l.pg_id", "l.pg_name")} GROUP BY l.pg_id ORDER BY ${order} LIMIT 15`;
 
@@ -95,19 +97,19 @@ const NEW = {
       COUNT(DISTINCT property_id) AS "Properties with rows created", COUNT(DISTINCT property_id) FILTER (WHERE submitted_at IS NOT NULL) AS "Properties with one submitted"
       FROM ti WHERE created_at>=now()-interval '30 days' GROUP BY 1 ORDER BY 2 DESC` },
   trend: { name: "Tasks · Month by month: task rows created and submitted", display: "combo", vs: { "graph.dimensions": ["Month"], "graph.metrics": ["Task rows created", "Tasks submitted"], ...ax("Month", "Task rows") },
-    sql: `WITH ${BASE}, ${TI}, m AS (SELECT date_trunc('month', created_at AT TIME ZONE 'Asia/Kolkata') mm, COUNT(*) n FROM ti WHERE created_at>='2026-01-01' GROUP BY 1),
- d AS (SELECT date_trunc('month', submitted_at AT TIME ZONE 'Asia/Kolkata') mm, COUNT(*) n, COUNT(DISTINCT property_id) p FROM ti WHERE submitted_at>='2026-01-01' GROUP BY 1)
+    sql: `WITH ${BASE}, ${TI}, m AS (SELECT date_trunc('month', (created_at AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Kolkata') mm, COUNT(*) n FROM ti WHERE created_at>='2026-01-01' GROUP BY 1),
+ d AS (SELECT date_trunc('month', (submitted_at AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Kolkata') mm, COUNT(*) n, COUNT(DISTINCT property_id) p FROM ti WHERE submitted_at>='2026-01-01' GROUP BY 1)
  SELECT to_char(m.mm,'Mon YYYY') AS "Month", m.n AS "Task rows created", COALESCE(d.n,0) AS "Tasks submitted", COALESCE(d.p,0) AS "Properties that submitted a task" FROM m LEFT JOIN d ON d.mm=m.mm ORDER BY m.mm` },
-  weekly: { name: "Tasks · Week by week: properties submitting, tasks submitted", display: "combo", vs: { "graph.dimensions": ["Week starting"], "graph.metrics": ["Properties that submitted a task", "Tasks submitted"], ...ax("Week starting (IST)", "") },
+  weekly: { name: "Tasks · Week by week: properties submitting, tasks submitted", display: "line", vs: { "graph.dimensions": ["Week starting"], "graph.metrics": ["Properties that submitted a task"], ...ax("Week starting (IST)", "Properties"), "graph.show_values": true },
     sql: `WITH ${BASE}, ${TI}, w AS (SELECT generate_series(date_trunc('week', ${NOW}) - interval '11 weeks', date_trunc('week', ${NOW}), interval '1 week') ws)
  SELECT w.ws::date AS "Week starting", COUNT(DISTINCT ti.property_id) AS "Properties that submitted a task", COUNT(ti.id) AS "Tasks submitted"
- FROM w LEFT JOIN ti ON ti.submitted_at AT TIME ZONE 'Asia/Kolkata' >= w.ws AND ti.submitted_at AT TIME ZONE 'Asia/Kolkata' < w.ws + interval '1 week' GROUP BY 1 ORDER BY 1` },
+ FROM w LEFT JOIN ti ON (ti.submitted_at AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Kolkata' >= w.ws AND (ti.submitted_at AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Kolkata' < w.ws + interval '1 week' GROUP BY 1 ORDER BY 1` },
   levels: { name: "Tasks · Levels, properties", display: "table", vs: sfx("% of active properties", "%"),
     sql: `WITH ${FACTS} SELECT lvl AS "Level", COUNT(*) AS "Properties", ${pct("COUNT(*)", "SUM(COUNT(*)) OVER ()")} AS "% of active properties", COUNT(DISTINCT pg_id) AS "Owner accounts" FROM f GROUP BY 1 ORDER BY 1` },
   owner_levels: { name: "Tasks · Levels, owner accounts", display: "table", vs: {},
     sql: `WITH ${FACTS}, o AS (SELECT pg_id, MIN(lvl) best FROM f GROUP BY 1) SELECT best AS "Level", COUNT(*) AS "Owner accounts" FROM o GROUP BY 1 ORDER BY 1` },
   keep: { name: "Tasks · Do teams keep submitting tasks? By month of the first one", display: "table", vs: {},
-    sql: `WITH ${BASE}, ${TI}, pm_ AS (SELECT DISTINCT property_id, date_trunc('month', submitted_at AT TIME ZONE 'Asia/Kolkata') mm FROM ti WHERE submitted_at IS NOT NULL),
+    sql: `WITH ${BASE}, ${TI}, pm_ AS (SELECT DISTINCT property_id, date_trunc('month', (submitted_at AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Kolkata') mm FROM ti WHERE submitted_at IS NOT NULL),
  fst AS (SELECT property_id, MIN(mm) f FROM pm_ GROUP BY 1)
  SELECT to_char(fst.f,'Mon YYYY') AS "First task submitted", COUNT(*) AS "Properties",
   CASE WHEN fst.f + interval '1 month' < ${M0} THEN (COUNT(*) FILTER (WHERE EXISTS (SELECT 1 FROM pm_ x WHERE x.property_id=fst.property_id AND x.mm=fst.f + interval '1 month')))::text ELSE 'not measurable yet' END AS "Still submitting next month",
@@ -122,14 +124,14 @@ const NEW = {
   props: { name: "Tasks · Every active property, its level and next action", display: "table", vs: {},
     sql: `WITH ${FACTS}, ${OWN}, ${PM}, ${ACTT}
  SELECT f.pg_name AS "Property", own.nm AS "Owner", pr.city AS "City", COALESCE(pm.nm,'not assigned') AS "Portfolio manager", f.lvl AS "Level", COALESCE(act.n,0) AS "Active tenants",
-  f.sent30 AS "Task rows created (30 days)", f.done30 AS "Tasks submitted (30 days)", f.members30 AS "Team members who submitted (30 days)", ${IST("f.last_done")} AS "Last task submitted", ${NEXT} AS "Next action"
+  f.sent30 AS "Task rows created (30 days)", f.done30 AS "Tasks submitted (30 days)", f.members30 AS "Team members who submitted (30 days)", ${ISTU("f.last_done")} AS "Last task submitted", ${NEXT} AS "Next action"
  FROM f JOIN property pr ON pr.id=f.property_id LEFT JOIN own ON own.pg_id=f.pg_id LEFT JOIN pm ON pm.pg_id=f.pg_id LEFT JOIN act ON act.property_id=f.property_id
  WHERE TRUE [[AND f.lvl = {{level}}]] ${OWNF("f.pg_id", "f.pg_name")} ORDER BY f.lvl, f.done30 DESC, COALESCE(act.n,0) DESC` },
   owners_lvl: { name: "Tasks · Which owners, at what level", display: "table", vs: {},
     sql: `WITH ${FACTS}, ${OWN}, ${PM}, ${ACTT}
  SELECT MAX(COALESCE(own.nm, f.pg_id)) AS "Owner", COALESCE(MAX(pm.nm),'not assigned') AS "Portfolio manager", MIN(f.lvl) AS "Best level",
   COUNT(*) FILTER (WHERE f.ever_set) AS "Properties set up", COUNT(*) AS "Active properties", SUM(COALESCE(act.n,0)) AS "Active tenants",
-  SUM(f.sent30) AS "Task rows created (30 days)", SUM(f.done30) AS "Tasks submitted (30 days)", ${IST("MAX(f.last_done)")} AS "Last task submitted"
+  SUM(f.sent30) AS "Task rows created (30 days)", SUM(f.done30) AS "Tasks submitted (30 days)", ${ISTU("MAX(f.last_done)")} AS "Last task submitted"
  FROM f LEFT JOIN own ON own.pg_id=f.pg_id LEFT JOIN pm ON pm.pg_id=f.pg_id LEFT JOIN act ON act.property_id=f.property_id
  WHERE TRUE ${OWNF("f.pg_id", "f.pg_name")} GROUP BY f.pg_id HAVING TRUE [[AND MIN(f.lvl) = {{level}}]] ORDER BY MIN(f.lvl), SUM(f.done30) DESC, SUM(COALESCE(act.n,0)) DESC` },
   assets: { name: "Tasks · Assets: properties and assets", display: "table", vs: {},
@@ -155,7 +157,8 @@ const NOTE = {
   chain: "Each step is counted on its own, not as a funnel: a property can submit a task from a schedule switched off since. Found it is counted by owner: a checklist belongs to the owner account, not one property.",
   kinds: "Why the roadmap's 62,329 tasks in 30 days and about 100 properties both hold: RentOk creates one task row per run, per room or team member, whether or not anyone gets or does it. Counted here for active properties only; most rows sit at properties outside them.",
   trend: "Task rows RentOk created, against tasks submitted, by month (IST), among properties active today.",
-  weekly: "Each week, active properties where a task was submitted, and how many tasks. The current week is not finished.",
+  weekly: "Active properties where a task was submitted each week (IST). The current week is not finished. The tasks submitted each week are in the table under it.",
+  weekly_tbl: "The same weeks in time order: properties, and tasks submitted. One tenant or task counts once per week.",
   levels: "Every active property gets one level. Never set up = no task schedule.",
   owner_levels: "An owner account takes the best level of any of its properties.",
   keep: "Properties grouped by the month their first task was submitted. Still submitting next month = a task submitted the month after. A month that has not closed shows 'not measurable yet'.",
@@ -174,7 +177,7 @@ const TITLE = {
   ex_done: "Properties where the team submitted a task (30 days)", ex_power: "Properties submitting tasks in 3 of the last 4 months", ex_tasks: "Tasks submitted (30 days)",
   ex_done_pct: "of active properties", ex_power_pct: "of active properties", ex_tasks_pct: "of task rows created", ex_lever: "What this means, and the biggest lever",
   chain: "The steps, each counted on its own, with owner accounts", kinds: "Task rows created vs submitted, by kind (30 days)", trend: "Month by month: task rows created and tasks submitted",
-  weekly: "Week by week: properties submitting, tasks submitted", levels: "Levels, properties", owner_levels: "Levels, owner accounts",
+  weekly: "Week by week: properties submitting a task", weekly_tbl: "Week by week: properties and tasks submitted", levels: "Levels, properties", owner_levels: "Levels, owner accounts",
   keep: "Do teams keep submitting tasks? By month of the first one", act_nodone: "Checklist rows created, nothing submitted: check the link, reassign",
   act_rc: "Room cleaning on, nothing submitted: check the flow with the owner", act_slip: "Used to submit tasks, stopped: call and restart",
   act_tpl: "Made a checklist, never scheduled: help set up the first schedule", act_paid: "Paid plan, 50+ active tenants, never set up: show Tasks",
@@ -198,7 +201,7 @@ const layout = [
   K("kinds", 24, 5),
   K("trend", 24, 7),
   H("3. Is it growing?"),
-  K("weekly", 24, 7),
+  K("weekly", 24, 7), K("weekly_tbl", 24, 6),
   H("4. How many properties at each level?"),
   K("levels", 12, 6), K("owner_levels", 12, 6),
   H("5. Do teams keep completing tasks?"),
@@ -225,6 +228,7 @@ const layout = [
 - **Daily room cleaning:** a built-in daily schedule that makes one cleaning task per room each day.`, 7),
 ];
 
+NEW.weekly_tbl = { name: NEW.weekly.name.replace(/·.*/, "· Week by week, the numbers"), display: "table", vs: {}, sql: NEW.weekly.sql };
 const sqlOf = (k) => NEW[k]?.sql;
 const LEVELS = ["1 Power", "2 Regular", "3 Light", "4 Slipping", "5 Dormant", "6 Set up, never done", "7 Never set up"];
 const SH = ["Any Sales Hub account", "Paid plan running today", "Not in Sales Hub"];

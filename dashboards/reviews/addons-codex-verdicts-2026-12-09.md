@@ -1,0 +1,19 @@
+# Add-ons dashboard (267): what I did with each Codex finding
+
+9 Dec 2026, about 2 AM IST. Codex (gpt-5.6-sol, read only) graded the dashboard 2 out of 10. Its full review is `addons-codex-2026-12-09.md`. I checked each claim against production or the released code before acting.
+
+| # | Finding | Checked | Verdict | What changed |
+|---|---|---|---|---|
+| 1 | Unsorted bills (AMC, Others) count as add-on money; mixed white-label setup all put under the app | Production, 90 days: Others Rs 29,098, AMC Rs 35,000, Brand Integration setup Rs 1,06,490 | Agree | Setup has its own row, "White-label setup (app and WhatsApp together)". Unsorted bills are shown but left out of every add-on total and buyer count. The independent check now sums over the add-on list written out, not "everything that is not a plan". |
+| 2a | A bill paid in parts counts as several bills | Production: 327 of 1,137 paid Sales Hub bills in 90 days carry a parent bill | Agree | Bills are counted once, by their parent bill. |
+| 2b | "Collected" includes bills settled from an advance paid earlier | Not measured tonight | Partly | Said on the card and in "cannot show yet". Splitting cash from advance needs the payment link per bill: open. |
+| 3 | Owner-paid autopay fees are missed; Rs 0 charges counted | Released code, payment.ts 2636-2672: owner-paid mandate fee is not in the payment. Production: 11 such fees, Rs 165, in 60 days | Agree | New row "Autopay and e-NACH fee, owner pays" from the deductions record. Times charged counts only charges above Rs 0. |
+| 4 | Each Aadhaar signature counted as an agreement | Released code: one request per signer | Agree on the label | The unit now reads "one person signing with Aadhaar (an agreement can need several)". The active base had 0 in 60 days, so no number moved. |
+| 5 | Multi-party counts tenants, not agreement rounds, and redates old rounds | Production: `agreement_round` exists | Agree | Grouped by tenant and round; the round's first extra party is found over its whole history, then the window applies. |
+| 6 | Genie counts complaints the bot only sent an update on | Earlier research: 4,397 linked vs 801 raised on WhatsApp | Agree | The unit now reads "a complaint the bot took part in (raised it, or sent an update on it)". A stricter "raised by the bot" rule is listed as open. |
+| 7 | "KYC (Aadhaar check)" includes other ID types | Released code: the shared writer sets the type for several document types | Agree on the label | The row reads "KYC" and the unit "a KYC request started for a tenant (any ID type)". The KYC page counts verified tenants. |
+| 8 | WhatsApp counts failed messages; numbers shared by several owners | Production: 7 numbers map to more than one owner | Agree | Counts messages with a send time only; shared numbers are left out. |
+| 9 | Paid dates shift months; no upper bound on windows | Production: `paid_date` holds India clock time (the newest equals now in IST); 602 bills are dated in the future, some in year 3025 | Agree | Paid-date windows and months use India time directly; every window has an upper bound; Sales Hub bills dated after now are left out. |
+| 10 | The act list calls an estimate "money missed" | Spec | Agree | Column reads "Estimated value of KYC not done", the note says it is not money recorded or lost and to check credits left first. No credits-left column: no balance table found. |
+| 11 | White-label app, website and legal have no use row | Spec | Agree | Three rows, each "not measurable yet" with the reason. |
+| 12 | Checks compare totals from the same SQL; a mistyped card name passes | verify.js | Agree, partly fixed | Unknown card names now stop the run. Month card must have one row per month and every month must add up. The independent sum uses its own add-on list. Owner uniqueness, portfolio manager and filter checks are still open. |

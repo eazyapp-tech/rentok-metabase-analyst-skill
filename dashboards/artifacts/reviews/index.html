@@ -1,14 +1,40 @@
 <meta name="dash-one-writer">
 <meta name="dash-form" content="dashboard">
-<link rel="stylesheet" href="style.css">
+<style>
+.ad { font-family: var(--font-anthropic-sans); color: var(--color-fg); display: grid; gap: var(--cds-gap-lg); max-width: 1200px; }
+.ad h1 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0 0 var(--cds-gap-sm); }
+.ad h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: var(--cds-gap-lg) 0 0; }
+.ad h3 { font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); margin: 0 0 var(--cds-gap-xs); }
+.ad-lead { font-size: var(--cds-font-size-heading); line-height: 1.4; margin: 0 0 var(--cds-gap-sm); }
+.ad-meta, .ad-note { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin: 0 0 var(--cds-gap-sm); }
+.ad-text p, .ad-text li, header p, header li { line-height: 1.5; max-width: 75ch; }
+.ad-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--cds-gap-md); }
+.ad-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); min-width: 0; }
+.ad-label { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin-bottom: var(--cds-gap-xs); }
+.ad-big { font-family: var(--font-anthropic-serif); font-size: var(--cds-font-size-title); font-variant-numeric: tabular-nums; }
+.ad-prev { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+.ad-scroll { overflow-x: auto; max-height: 560px; overflow-y: auto; }
+.ad-table { border-collapse: collapse; width: 100%; font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; }
+.ad-table th { text-align: left; color: var(--color-fg-muted); font-weight: var(--cds-font-weight-medium); position: sticky; top: 0; background: var(--color-panel); }
+.ad-table th, .ad-table td { padding: 6px 8px; border-bottom: 1px solid var(--color-border-line); vertical-align: top; }
+.ad-table td.num { text-align: right; white-space: nowrap; }
+.ad-tablebox { min-height: 40px; }
+.ad-chartbox { position: relative; min-height: 0; margin-bottom: var(--cds-gap-sm); }
+.ad-chart { position: relative; }
+.ad-axis text { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); }
+.ad-axis path, .ad-axis line { stroke: var(--cds-chart-axis); }
+.ad-tip { position: absolute; top: 0; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: 6px 8px; font-size: var(--cds-font-size-caption); pointer-events: none; min-width: 140px; }
+.ad-legend { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); font-size: var(--cds-font-size-caption); color: var(--cds-text-secondary); }
+.ad-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+.ad-more { font: inherit; background: none; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: 2px 8px; cursor: pointer; color: var(--color-fg); }
+@media print { .ad-scroll { max-height: none; } }
+</style>
 <div class="ad">
 <header id="top"><h1>Reviews: are owners hearing how their tenants feel?</h1>
-<p class="ad-lead" data-draw="lever" data-source="ex_lever" data-field="What this means, and the biggest lever">—</p>
+<p class="ad-lead dash-skeleton" data-draw="lever">—</p>
 <p class="ad-meta">Numbers as of <span class="dash-skeleton" data-draw="updated" data-source="snapshot">—</span>. Refreshed every morning at 8 AM IST from production. Filters (Sales Hub, level, owner search) and full lists are on the <a href="https://metabase.rentok.com/dashboard/263" target="_blank" rel="noopener">Metabase dashboard</a>.</p>
-<ul></ul>
 <p><strong>The goal (Sanchay, 8 Dec 2026):</strong> every active property hears from its tenants, every month. Active = Rs 100 or more collected in the last 90 days.</p>
-<p><strong>The one number to watch:</strong> active properties hearing from tenants in 3 of the last 4 months. The step before it is &quot;heard from tenants in the last 30 days&quot;. Sending is only the first step: a survey nobody answers teaches the owner nothing.</p>
-<p><strong>How to read this page:</strong> each heading is a question. Each card's note (the i next to its title) says what it counts. Words like *slipping*, *pop-up only* and *answered survey* are in the glossary at the bottom. Counts cover the 30 days up to now unless a card says otherwise; months and weeks are IST. <strong>Daily notices are left out</strong> of the headline, the levels and the steps (Sanchay, 8 Dec 2026); the count with them is shown small under the top numbers. History is counted among properties active today. The Sales Hub filter at the top changes every card except public reviews. The Level filter changes only the two tables in section 8. Type part of an owner or property name in <strong>Owner or property</strong> to narrow the lists in sections 7 and 8 to them.</p>
+<p><strong>The one number to watch:</strong> active properties hearing from tenants in 3 of the last 4 months. The step before it is &quot;heard from tenants in the last 30 days&quot;. Sending is only the first step: a survey nobody answers teaches the owner nothing.</p><p><strong>How to read this page:</strong> each heading is a question, and the line under each card title says what it counts. Counts cover the 30 days up to now unless a card says otherwise; months and weeks are IST. Point at a chart for its numbers, and open Sources to see any card's rows.</p>
 </header>
 <h2 id="at-a-glance">At a glance</h2>
 <div class="ad-kpis">
@@ -28,15 +54,14 @@
 <section class="ad-card ad-wide" id="chain"><h3>The chain, step by step, with owner accounts</h3><p class="ad-note">Each step with properties and owner accounts, and the share of all active ones. Steps 1 and 5 cannot be counted yet (section 10).</p>
 <div class="dash-skeleton ad-tablebox" data-draw="chain" data-source="chain">—</div></section>
 <h2 id="2-is-it-growing">2. Is it growing?</h2>
-<section class="ad-card ad-wide" id="weekly"><h3>Week by week: started hearing back, went silent, total</h3><p class="ad-note">Bars: properties whose tenants answered for the first time ever that week (green), and properties that had an answer in the 30 days before the week and none in the 30 days up to its end (red). Line: properties with an answer in the 30 days up to the week end. Last 16 weeks, IST; the current week is not finished. It counts whole days, so the line can differ by one or two from the 30-day headline.</p>
+<section class="ad-card ad-wide" id="weekly"><h3>Week by week: properties hearing from tenants</h3><p class="ad-note">Properties with at least one tenant answer in the 30 days up to each week's end. Last 16 weeks, IST; the current week is not finished. It counts whole days, so the last point can differ by one or two from the 30-day headline.</p>
 <div class="ad-chartbox" data-draw="weekly-chart" data-source="weekly"></div>
 <div class="dash-skeleton ad-tablebox" data-draw="weekly" data-source="weekly" data-fetchpriority="low">—</div></section>
 <section class="ad-card ad-wide" id="trend"><h3>Month by month: properties that sent, and that heard back</h3><p class="ad-note">Calendar months, IST. Properties that sent at least one survey, and properties where at least one tenant answered.</p>
 <div class="dash-skeleton ad-tablebox" data-draw="trend" data-source="trend">—</div></section>
 <h2 id="3-where-do-properties-drop-off">3. Where do properties drop off?</h2>
 <section class="ad-card ad-wide" id="funnel"><h3>Steps from the first survey, each counted on its own</h3><p class="ad-note">Starts at the first send, because 9 in 10 active properties never sent one (number on the right). Each step is counted on its own, not as a funnel: a property can hear back in the last 30 days from a survey it sent earlier, so a later step is not always inside the one before.</p>
-<div class="ad-chartbox" data-draw="funnel-chart" data-source="funnel"></div>
-<div class="dash-skeleton ad-tablebox" data-draw="funnel" data-source="funnel" data-fetchpriority="low">—</div></section>
+<div class="dash-skeleton ad-tablebox" data-draw="funnel" data-source="funnel">—</div></section>
 <section class="ad-card ad-wide" id="never_props"><h3>Active properties that never sent a survey</h3><p class="ad-note">Active properties that have never sent a survey.</p>
 <div class="dash-skeleton ad-tablebox" data-draw="never_props" data-source="never_props">—</div></section>
 <section class="ad-card ad-wide" id="never_owners"><h3>Owner accounts that never sent a survey</h3><p class="ad-note">Owner accounts where no property has ever sent a survey.</p>
@@ -47,11 +72,9 @@
 <div class="dash-skeleton ad-tablebox" data-draw="owner_levels_sent" data-source="owner_levels_sent">—</div></section>
 <h2 id="4-do-they-keep-hearing-from-tenants-and-">4. Do they keep hearing from tenants, and why do they stop?</h2>
 <section class="ad-card ad-wide" id="keep"><h3>Do they keep hearing from tenants? By month of the first answer (properties)</h3><p class="ad-note">Properties grouped by the month their tenants first answered. Share that heard from tenants again 31 to 60, 61 to 90 and 91 to 120 days after that first answer. The number in brackets is how many properties started that month; a 100% on a handful of properties means little. No bar means too early to tell: only properties old enough are counted.</p>
-<div class="ad-chartbox" data-draw="keep-chart" data-source="keep"></div>
-<div class="dash-skeleton ad-tablebox" data-draw="keep" data-source="keep" data-fetchpriority="low">—</div></section>
+<div class="dash-skeleton ad-tablebox" data-draw="keep" data-source="keep">—</div></section>
 <section class="ad-card ad-wide" id="why_stop"><h3>What changed where tenants stopped answering</h3><p class="ad-note">Only slipping and dormant properties. Read from send history and automatic-send settings; the product does not ask owners why they stopped.</p>
-<div class="ad-chartbox" data-draw="why_stop-chart" data-source="why_stop"></div>
-<div class="dash-skeleton ad-tablebox" data-draw="why_stop" data-source="why_stop" data-fetchpriority="low">—</div></section>
+<div class="dash-skeleton ad-tablebox" data-draw="why_stop" data-source="why_stop">—</div></section>
 <h2 id="5-how-are-tenants-asked-and-do-they-answ">5. How are tenants asked, and do they answer?</h2>
 <section class="ad-card ad-wide" id="reach"><h3>% of tenants asked who answered: WhatsApp vs app pop-up only</h3><p class="ad-note">Share of tenants asked in the last 30 days who answered. WhatsApp goes out only for 9 owner accounts hard-coded in the backend; everyone else's tenants only see a 2-day pop-up in the tenant app.</p>
 <div class="dash-skeleton ad-tablebox" data-draw="reach" data-source="reach">—</div></section>
@@ -73,7 +96,7 @@
 <section class="ad-card ad-wide" id="paid"><h3>% on a paid plan, by what Reviews did for the owner (a hint, not proof)</h3><p class="ad-note">Owner accounts by what Reviews did for them, against the share on a paid plan. A hint, not proof.</p>
 <div class="dash-skeleton ad-tablebox" data-draw="paid" data-source="paid">—</div></section>
 <h2 id="7-who-should-we-act-on">7. Who should we act on?</h2>
-<div class="ad-text"><p>Four lists, one row per owner account, with the biggest properties named. Each title says the suggested action. <strong>Portfolio manager</strong> comes from Sales Hub; &quot;not assigned&quot; means the owner's Sales Hub account sits in a yearly users group, not with a person, or is not in Sales Hub. Click the column to filter to one manager. An owner can be in more than one list.<br>A fifth list, <strong>owners who opened Reviews but never sent</strong>, cannot be built yet: most app opens carry no property id and CleverTap data is not in this database (section 10).</p></div>
+<div class="ad-text"><p>Four lists, one row per owner account, with the biggest properties named. Each title says the suggested action. <strong>Portfolio manager</strong> comes from Sales Hub; &quot;not assigned&quot; means the owner's Sales Hub account sits in a yearly users group, not with a person, or is not in Sales Hub. An owner can be in more than one list.<br>A fifth list, <strong>owners who opened Reviews but never sent</strong>, cannot be built yet: most app opens carry no property id and CleverTap data is not in this database (section 10).</p></div>
 <section class="ad-card ad-wide" id="act_popup"><h3>Asking by app pop-up only, no answers in 30 days: add to survey WhatsApp</h3><p class="ad-note">Owners whose tenants only get the app pop-up, who sent in the last 30 days and got no answers. Suggested action: add them to survey WhatsApp (today a list in the backend). Top 15 owners by active tenants.</p>
 <div class="dash-skeleton ad-tablebox" data-draw="act_popup" data-source="act_popup">—</div></section>
 <section class="ad-card ad-wide" id="act_flood"><h3>More than 10 surveys to one tenant in a day: fix the schedule</h3><p class="ad-note">Owners with at least one tenant who got more than 10 surveys in one day in the last 30 days. Suggested action: fix the schedule (repeat daily sends, backend issue 8725). Top 15 owners.</p>
