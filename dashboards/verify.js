@@ -1,5 +1,5 @@
 // Runs every card in a spec on no filter and each Sales Hub value, then checks totals agree.
-// Usage: node verify.js specs/<feature> [card,keys]. The Reviews-specific total checks skip themselves when a spec lacks those cards.
+// Usage: node verify.js specs/<feature> [card,keys]. A spec can export checks({mb,R,g,eq,sqlOf}); without one, the Reviews total checks run.
 // Runs every card on the page on no filter + the 3 Sales Hub values, prints rows and checks totals agree.
 const path=require("path"),mb=require("./mb.js");if(!process.argv[2])throw new Error("usage: node verify.js <spec folder> [card,keys]");const S=require(path.join(path.resolve(process.argv[2]),"spec.js"));const only=process.argv[3]?.split(",");
 const sqlOf=S.sqlOf;
@@ -11,6 +11,8 @@ const P=v=>v?[{type:"category",target:["variable",["template-tag","saleshub"]],v
   for(const v of VALS){if(v&&!s.includes("{{saleshub}}"))break;const r=await mb.run(s,P(v));R[k][v||"all"]=r;
    if(r.error){fail++;console.log("ERR",k,v||"all",r.error.slice(0,400));}
    else console.log(k,v||"all",r.ms+"ms",r.rows.length+" rows",JSON.stringify(r.rows.slice(0,v?2:6)).slice(0,500));}}
+ if(S.checks){const g=(k,v="all")=>R[k]?.[v]?.rows;const eq=(a,b,label)=>{const ok=a!==undefined&&a===b;if(!ok)fail++;console.log(ok?"OK ":"BAD",label,a,b);};
+  if(!only)await S.checks({mb,R,g,eq,sqlOf});console.log(fail?`FAILED ${fail}`:"ALL OK");return;}
  const g0=(k,v="all")=>R[k]?.[v]?.rows;const g=(k,v="all")=>k==="head_heard"&&!R[k]?(g0("ex_heard",v)&&[[g0("ex_heard",v).at(-1)[1]]]):k==="head_power"&&!R[k]?(g0("ex_power",v)&&[[g0("ex_power",v).at(-1)[1]]]):g0(k,v);const eq=(a,b,label)=>{const ok=a!==undefined&&a===b;if(!ok)fail++;console.log(ok?"OK ":"BAD",label,a,b);};
  if(g("head_power")&&g("funnel")){eq(g("head_power")[0][0],g("funnel")[3][2],"power = funnel step 4");eq(g("head_heard")?.[0][0],g("funnel")[2][2],"heard = funnel step 3");}
  if(g("levels_sent")&&g("head_power"))eq(g("levels_sent").find(r=>r[0]==="1 Power")?.[1]??0,g("head_power")[0][0],"power = levels chart");
