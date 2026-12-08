@@ -6,7 +6,7 @@ const FIL = `[[AND CASE {{saleshub}} WHEN 'Any Sales Hub account' THEN x.saleshu
 const BASE = `base AS MATERIALIZED (SELECT x.property_id, x.pg_id, x.pg_name, x.saleshub_paid_owner FROM {{#1480-active-rentok-properties-base}} x WHERE TRUE ${FIL})`;
 const NOW = `(now() AT TIME ZONE 'Asia/Kolkata')`, M0 = `date_trunc('month', ${NOW})`;
 const IST = (c) => `(${c} AT TIME ZONE 'Asia/Kolkata')::date`;
-const RS = 99; // Rs per KYC credit (getPendingCredits, credit_charge)
+const RS = 49; // average Rs actually paid per KYC credit (Sanchay, 8 Dec 2026). In-app list price is Rs 99 (getPendingCredits, credit_charge).
 const EKYC = `lower(k.verification_document) IN ('aadhaar_otp','aadhaar_otp_digi','aadhaar_esign','pan_otp')`;
 // tenants of active properties (evicted, staying, booked) and their KYC checks. kyc_history has no tenant_uuid index: join from the materialized set.
 const TB = `tb AS MATERIALIZED (SELECT t.id, t.property_id, t.status, t.date_of_joining::date doj FROM tenant t JOIN base b ON b.property_id=t.property_id WHERE t.status IN (0,1,2)),
@@ -84,7 +84,7 @@ const NEW = {
     sql: `WITH ${FACTS} SELECT SUM(mi30) AS "Moved in (30 days)", SUM(mi30_ver) AS "Verified", ${pct("SUM(mi30_ver)", "SUM(mi30)")} AS "% verified", SUM(mi30_unver) AS "Not verified", ${RS}*SUM(mi30_unver) AS "Rs left on the table" FROM f` },
   ex_lever: { name: "KYC · What this means, and the biggest lever", display: "table", vs: {},
     sql: `WITH ${FACTS} SELECT to_char(COALESCE(SUM(mi30),0),'FM99,99,999') || ' tenants moved in at active properties in the last 30 days and ' || to_char(COALESCE(SUM(mi30_unver),0),'FM99,99,999') || ' of them are not verified, Rs '
-      || to_char(${RS}*COALESCE(SUM(mi30_unver),0),'FM99,99,99,999') || ' at Rs ${RS} a check. ' || to_char(COALESCE(SUM(mi30_unver) FILTER (WHERE no_credits),0),'FM99,99,999') || ' of those are at owners with no KYC Credits left, and '
+      || to_char(${RS}*COALESCE(SUM(mi30_unver),0),'FM99,99,99,999') || ' at the average Rs ${RS} a credit. ' || to_char(COALESCE(SUM(mi30_unver) FILTER (WHERE no_credits),0),'FM99,99,999') || ' of those are at owners with no KYC Credits left, and '
       || to_char(COALESCE(SUM(mi30_unver) FILTER (WHERE lvl='6 On, never verified'),0),'FM99,99,999') || ' at properties that have never verified anyone. Biggest lever: top up the owners who ran out (list 1 in section 6), then show the never-verified properties how tenants verify (list 2).' AS "What this means, and the biggest lever" FROM f` },
   chain: { name: "KYC · The steps, each counted on its own", display: "table", vs: {},
     sql: `WITH ${FACTS}, t AS (SELECT COUNT(*) np FROM f),
@@ -104,18 +104,19 @@ const NEW = {
     sql: `WITH ${FACTS},
  pay AS (SELECT SUM(credits_allotted) FILTER (WHERE amount_paid>0) bought, SUM(amount_paid) FILTER (WHERE amount_paid>0) rs, SUM(credits_allotted) FILTER (WHERE COALESCE(amount_paid,0)=0 AND payment_gateway='new_property') free_new,
    SUM(credits_allotted) FILTER (WHERE COALESCE(amount_paid,0)=0 AND payment_gateway<>'new_property') team,
-   SUM(credits_allotted) FILTER (WHERE amount_paid>0 AND created_at>=now()-interval '30 days') bought30, SUM(amount_paid) FILTER (WHERE amount_paid>0 AND created_at>=now()-interval '30 days') rs30
+   SUM(credits_allotted) FILTER (WHERE amount_paid>0 AND created_at>=now()-interval '30 days') bought30, SUM(credits_allotted) FILTER (WHERE COALESCE(amount_paid,0)=0 AND payment_gateway<>'new_property' AND created_at>=now()-interval '30 days') team30, SUM(amount_paid) FILTER (WHERE amount_paid>0 AND created_at>=now()-interval '30 days') rs30
    FROM kyc_payments WHERE pg_id IN (SELECT pg_id FROM acct)),
  u AS (SELECT SUM(used30) used30, COUNT(*) FILTER (WHERE left_<=0) zero, COUNT(*) accts FROM cr),
  z AS (SELECT COUNT(DISTINCT pg_id) FILTER (WHERE no_credits AND mi30>0) zero_mi, SUM(mi30_unver) FILTER (WHERE no_credits) blocked, SUM(mi30_unver) unver FROM f)
  SELECT v.w AS "What", v.n AS "Count", v.rs AS "Rs" FROM (VALUES
-  (1,'KYC Credits used, last 30 days (one per Aadhaar check)',(SELECT used30 FROM u),${RS}*(SELECT used30 FROM u)),
+  (1,'KYC Credits used, last 30 days (one per Aadhaar check), at the average Rs ${RS}',(SELECT used30 FROM u),${RS}*(SELECT used30 FROM u)),
   (2,'Credits bought in the app, last 30 days (cash received)',(SELECT COALESCE(bought30,0) FROM pay),(SELECT COALESCE(rs30,0) FROM pay)),
+  (2.5,'Credits added by the RentOk team, last 30 days (paid outside the app, average Rs ${RS}, Sanchay 8 Dec)',(SELECT COALESCE(team30,0) FROM pay),${RS}*(SELECT COALESCE(team30,0) FROM pay)),
   (3,'Credits bought in the app, ever (cash received)',(SELECT bought FROM pay),(SELECT rs FROM pay)),
   (4,'Credits free with a new property, ever (5 each)',(SELECT free_new FROM pay),NULL::numeric),
-  (5,'Credits added by the RentOk team, ever (no amount recorded: free, or paid outside the app)',(SELECT team FROM pay),NULL::numeric),
-  (6,'Tenants moved in, last 30 days, not verified (money left on the table)',(SELECT unver FROM z),${RS}*(SELECT unver FROM z)),
-  (7,'Of them, at owners with no KYC Credits left (blocked)',(SELECT blocked FROM z),${RS}*(SELECT blocked FROM z)),
+  (5,'Credits added by the RentOk team, ever (paid outside the app, average Rs ${RS}, Sanchay 8 Dec)',(SELECT team FROM pay),${RS}*(SELECT team FROM pay)),
+  (6,'Tenants moved in, last 30 days, not verified (money left on the table, at the average Rs ${RS})',(SELECT unver FROM z),${RS}*(SELECT unver FROM z)),
+  (7,'Of them, at owners with no KYC Credits left (blocked, at the average Rs ${RS})',(SELECT blocked FROM z),${RS}*(SELECT blocked FROM z)),
   (8,'Owner accounts with no KYC Credits left',(SELECT zero FROM u),NULL::numeric),
   (9,'Of them, with tenants moving in (30 days)',(SELECT zero_mi FROM z),NULL::numeric)) v(o,w,n,rs) ORDER BY v.o` },
   rev_month: { name: "KYC · Month by month: credits used and credits given", display: "combo", vs: { "graph.dimensions": ["Month"], "graph.metrics": ["Credits used", "Bought in the app", "Free with a new property", "Added by the RentOk team"], ...ax("Month (IST)", "KYC Credits") },
@@ -126,7 +127,7 @@ const NEW = {
    SUM(credits_allotted) FILTER (WHERE COALESCE(amount_paid,0)=0 AND payment_gateway='new_property') fr, SUM(credits_allotted) FILTER (WHERE COALESCE(amount_paid,0)=0 AND payment_gateway<>'new_property') tm
    FROM kyc_payments WHERE pg_id IN (SELECT pg_id FROM acct) AND created_at>='2025-12-31' GROUP BY 1)
  SELECT to_char(m.mm,'Mon YYYY') AS "Month", COALESCE(u.n,0) AS "Credits used", COALESCE(g.b,0) AS "Bought in the app", COALESCE(g.fr,0) AS "Free with a new property", COALESCE(g.tm,0) AS "Added by the RentOk team",
-  COALESCE(g.rs,0) AS "Rs received", ${RS}*COALESCE(u.n,0) AS "Rs value of credits used"
+  COALESCE(g.rs,0) AS "Rs received in the app", ${RS}*COALESCE(g.tm,0) AS "Rs from team-added credits (average Rs ${RS})", COALESCE(g.rs,0)+${RS}*COALESCE(g.tm,0) AS "Rs total", ${RS}*COALESCE(u.n,0) AS "Rs value of credits used (average Rs ${RS})"
  FROM m LEFT JOIN u ON u.mm=m.mm LEFT JOIN g ON g.mm=m.mm ORDER BY m.mm` },
   weekly: { name: "KYC · Week by week: properties verifying, tenants verified", display: "combo", vs: { "graph.dimensions": ["Week starting"], "graph.metrics": ["Properties that verified a tenant", "Tenants verified"], ...ax("Week starting (IST)", "") },
     sql: `WITH ${BASE}, ${TB}, w AS (SELECT generate_series(date_trunc('week', ${NOW}) - interval '11 weeks', date_trunc('week', ${NOW}), interval '1 week') ws)
@@ -183,11 +184,11 @@ const NOTE = {
   ex_power: "Tenants verified in 3 of the last 4 calendar months, one of them in the last 30 days. The change compares with the same rule 30 days ago, among properties active today.",
   ex_ten: "The second goal: every active tenant verified. Tenants staying today at active properties who have ever passed a KYC check.",
   ex_props_pct: "Out of all active properties.", ex_power_pct: "Out of all active properties.", ex_ten_pct: "Out of all tenants staying today at active properties.",
-  ex_mi: "Tenants whose joining date is in the last 30 days, and how many have passed a KYC check (before or after joining). Each unverified tenant is one Aadhaar check not sold, Rs 99.",
+  ex_mi: "Tenants whose joining date is in the last 30 days, and how many have passed a KYC check (before or after joining). Each unverified tenant is one Aadhaar check not sold, valued at the average Rs 49 a credit actually paid.",
   ex_lever: "Built from the same numbers as the rest of the page, so it updates with the data and the filter.",
   chain: "Each step is counted on its own, not as a funnel: a property can verify a tenant who joined earlier, or have KYC switched off and still verify from the manager app.",
-  rev_now: "Rs 99 a KYC Credit, one credit per Aadhaar check. Credits belong to the owner account. Cash received is only what was bought in the app. Credits the RentOk team adds by hand carry no amount: they may be bundled into a paid plan or given free, which this page cannot tell. Money left on the table and blocked are at Rs 99 a tenant.",
-  rev_month: "KYC Credits used (one per Aadhaar check) against credits given, by month (IST), for owner accounts with an active property. Rs received is cash for credits bought in the app.",
+  rev_now: "One KYC Credit per Aadhaar check. Credits belong to the owner account. Prices (Sanchay, 8 Dec 2026): credits the RentOk team adds by hand are paid outside the app, at an average Rs 49 a credit; credits bought in the app are shown at their actual amounts (list price Rs 99). Credits used, money left on the table and blocked are valued at the average Rs 49. Free credits come only with a new property (5 each).",
+  rev_month: "KYC Credits used (one per Aadhaar check) against credits given, by month (IST), for owner accounts with an active property. Rs received in the app is cash for credits bought in the app. Team-added credits are paid outside the app, valued at the average Rs 49 (Sanchay, 8 Dec 2026).",
   weekly: "Each week, active properties where a tenant was verified, and how many tenants. The current week is not finished.",
   movein_month: "Tenants by the month they joined, and how many of them have passed a KYC check. Staying and moved-out tenants both count. Recent months can still rise as tenants verify late.",
   levels: "Every active property gets one level. On, never verified = KYC setting on, no tenant ever verified. Switched off = KYC setting off.",
@@ -248,15 +249,15 @@ const layout = [
   K("method", 14, 6), K("setting", 10, 6),
   H("9. What this page cannot show yet, and what is not in it"),
   T(`- **Who ran the check, tenant or manager:** not recorded on the check.
-- **Credits added by the RentOk team:** no amount is recorded, so the page cannot tell bundled-and-paid from free.
+- **Credits added by the RentOk team:** no amount is recorded per sale; the page uses Sanchay's average, Rs 49 a credit.
 - **What the tenant app shows at 0 credits,** and whether a failed check uses a credit: not checked yet.
 - **Older data:** about 1,079 tenants are marked Aadhaar verified with no check on record. Left out.
 - **Not in this dashboard:** online stamping and police verification (sold with eKYC in the owner store), KYC for each party on an agreement, and staff KYC.`, 4),
   H("Words on this page"),
   T(`- **Active property:** Rs 100 or more collected in the last 90 days, from card 1480. Test, deleted and locked properties, the demo property and RentOk's own plans account are left out.
 - **Verified:** the tenant passed a KYC check. **eKYC:** Aadhaar OTP (the code goes to the phone linked to the tenant's Aadhaar), Aadhaar through DigiLocker, Aadhaar e-sign or PAN OTP.
-- **KYC Credits:** one Aadhaar check, Rs 99. Credits belong to the owner account. Every new property comes with 5 free.
-- **Moved in / new tenant:** a tenant whose joining date is in the last 30 days. **Money left on the table:** new tenants not verified, at Rs 99 each. **Blocked:** of those, the ones at owners with no credits left.
+- **KYC Credits:** one Aadhaar check. Credits belong to the owner account. Every new property comes with 5 free. In-app list price Rs 99; the RentOk team sells them outside the app, at an average Rs 49 (Sanchay, 8 Dec 2026). Money on this page uses the average Rs 49.
+- **Moved in / new tenant:** a tenant whose joining date is in the last 30 days. **Money left on the table:** new tenants not verified, at the average Rs 49 each. **Blocked:** of those, the ones at owners with no credits left.
 - **Owner account:** one pg_id. An owner account takes the best level of any of its properties.
 - **Power / in 3 of the last 4 months:** tenants verified in 3 of the last 4 calendar months, one of them in the last 30 days. **Regular:** last 30 days and 2 of the last 4 months. **Light:** last 30 days only. **Slipping:** last verified 31 to 60 days ago. **Dormant:** verified before, nothing in 60 days. **On, never verified:** KYC setting on, nobody ever verified. **Switched off:** KYC setting off.`, 7),
 ];
@@ -277,8 +278,8 @@ module.exports = {
       const hd = g("ex_props", v)?.at(-1)[1], power = g("ex_power", v)?.at(-1)[1], ch = g("chain", v);
       eq(hd, ch?.[3][2], `${v}: headline = chain step 4`); eq(power, ch?.[5][2], `${v}: 3 of 4 months = chain Power`);
       eq(power, n(v, "1 Power"), `${v}: 3 of 4 months = levels Power`); eq(hd, n(v, "1 Power") + n(v, "2 Regular") + n(v, "3 Light"), `${v}: headline = Power + Regular + Light`);
-      const rv = g("rev_now", v); eq(Number(rv?.[6][1] ?? 0) <= Number(rv?.[5][1] ?? 0), true, `${v}: blocked <= left on the table`);
-      eq(Math.abs(Number(g("ex_mi", v)?.[0][3]) - Number(rv?.[5][1])) <= 2, true, `${v}: new tenants not verified agree, glance ${g("ex_mi", v)?.[0][3]} vs revenue ${rv?.[5][1]} (within 2: fetched seconds apart)`);
+      const rv = g("rev_now", v), row = (w) => rv?.find((r) => r[0].startsWith(w)); eq(Number(row("Of them, at owners with no")?.[1] ?? 0) <= Number(row("Tenants moved in")?.[1] ?? 0), true, `${v}: blocked <= left on the table`);
+      eq(Math.abs(Number(g("ex_mi", v)?.[0][3]) - Number(row("Tenants moved in")?.[1])) <= 2, true, `${v}: new tenants not verified agree, glance ${g("ex_mi", v)?.[0][3]} vs revenue ${row("Tenants moved in")?.[1]} (within 2: fetched seconds apart)`);
       eq(!!g("ex_lever", v)?.[0]?.[0], true, `${v}: lever sentence not blank`);
     }
     for (const k of ["ex_props", "ex_power"]) eq(g(k, SH[0]).at(-1)[1] + g(k, SH[2]).at(-1)[1], g(k).at(-1)[1], `${k}: in + not in Sales Hub = all`);

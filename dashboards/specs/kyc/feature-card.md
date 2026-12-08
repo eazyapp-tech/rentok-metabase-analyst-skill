@@ -82,11 +82,11 @@ Each Aadhaar check uses one KYC Credit, Rs 99 a credit.
 | Credits ever given to active owners | 204,279 | |
 | of them bought in the app (cash recorded) | 2,751 | Rs 3.65 lakh received |
 | of them free with a new property (5 each) | 11,385 | |
-| of them added by the RentOk team, no amount recorded | 190,143 | free or paid outside the app: **not known** |
+| of them added by the RentOk team, paid outside the app | 190,143 | average Rs 49 a credit (Sanchay, 8 Dec) |
 | Tenants who moved in last 30 days and are not verified | 16,457 | Rs 16.3 lakh left on the table |
 | Owners at 0 credits who had move-ins in 30 days (blocked) | 615 owner accounts, 10,928 unverified move-ins | Rs 10.8 lakh blocked |
 
-The open question for Sanchay: are the 190,143 credits the RentOk team adds by hand bundled into paid plans, or free? Until then the page shows them apart, as "added by the RentOk team".
+Sanchay, 8 Dec 2026: credits the RentOk team adds by hand are paid, average Rs 49 a credit. Money on the page uses Rs 49; Rs 99 is the in-app list price.
 
 Not in this dashboard: online stamping and police verification (sold with eKYC in the owner store), KYC per party on agreements, staff KYC.
 
