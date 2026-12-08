@@ -167,7 +167,10 @@ A check that only compares two cards built on the same assumption proves nothing
 - **`codex exec` hangs on a closed terminal.** It waits for input. Run it with `< /dev/null`.
 - **Portfolio manager.** It comes from Sales Hub tenant rows in the plans account (`pg_id` `Rt7Oa2L3A4PiHb0NvSh2rQvods93`), linked by `firebase_id` = the owner's property id. Yearly user groups show as "not assigned".
 - **`kyc_history` has no index on `tenant_uuid`.** Join it from a `MATERIALIZED` set of the base's tenants, never with `EXISTS` per tenant (that took 45 to 70 seconds in the app's own recap code).
-- **Owner name.** It is the `company_name`, else `owner_name`, else `pg_name` of the owner's first property. Rows group by name, so one owner's accounts sit together. The account count is always shown.
+- **Owner name.** It is the `company_name`, else `owner_name`, else `pg_name` of the owner's first property. Rows group by owner account (`pg_id`) and only show the name: grouping by name merged 11 unrelated accounts called "Owner", 8 called "Vikas" and 5 called "Admin" (Codex, 9 Dec 2026).
+- **A filter can change the plan.** A list that runs in 2 seconds with no filter timed out (over 60 seconds) with the Sales Hub filter, because Postgres inlined the CTEs into a different plan. Mark every CTE the list reuses `MATERIALIZED` (base, facts, owner names, tenant counts). Tasks act lists went from timeouts to 2 seconds (9 Dec 2026).
+- **Add-on money is in Sales Hub bills.** Invoices on the RentOk plans account (`Rt7Oa2L3A4PiHb0NvSh2rQvods93`, test portfolios 1, 6, 7, 8, 9 left out), told apart by the free-text `due_type`. KYC packs (often with stamps and police verification) were Rs 10.2 lakh in 30 days, against Rs 12,108 bought in the app. Never value KYC money from `kyc_payments` alone.
+- **Autopay fees come from the payment.** Use `payments.non_settlement_amount` minus the platform fee on the same payment; `settlement_deductions` misses about 2,300 fees from mid October to mid November. `payment_gateway` can be null: wrap any test on it in `COALESCE(..., false)` before `NOT`.
 
 ## Step 4. Review, then hand over
 

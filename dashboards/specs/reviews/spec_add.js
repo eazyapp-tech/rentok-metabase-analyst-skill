@@ -68,11 +68,11 @@ module.exports = (S) => {
     owners_lvl: { name: "Reviews · Which owners, at what level", display: "table", vs: {},
       sql: `WITH ${FACTS}, ${OWN}, ${PM},
  act AS (SELECT t.property_id, COUNT(*) n FROM tenant t JOIN base b ON b.property_id=t.property_id WHERE t.status=1 GROUP BY 1)
- SELECT COALESCE(own.nm, f.pg_id) AS "Owner", COALESCE(string_agg(DISTINCT pm.nm, ', '),'not assigned') AS "Portfolio manager", MIN(f.lvl) AS "Best level",
+ SELECT MAX(COALESCE(own.nm, f.pg_id)) AS "Owner", COALESCE(MAX(pm.nm),'not assigned') AS "Portfolio manager", MIN(f.lvl) AS "Best level",
   COUNT(*) FILTER (WHERE f.ever_sent) AS "Properties that ever sent", COUNT(*) AS "Active properties", SUM(COALESCE(act.n,0)) AS "Active tenants",
   SUM(f.tenants_asked30) AS "Tenants asked (30 days)", SUM(f.tenants_ans30) AS "Tenants answered (30 days)", ${IST("MAX(f.last_ans)")} AS "Last answer"
  FROM f LEFT JOIN own ON own.pg_id=f.pg_id LEFT JOIN pm ON pm.pg_id=f.pg_id LEFT JOIN act ON act.property_id=f.property_id
- WHERE TRUE [[AND (COALESCE(own.nm, f.pg_id) ILIKE '%' || {{owner}} || '%' OR f.pg_name ILIKE '%' || {{owner}} || '%')]] GROUP BY COALESCE(own.nm, f.pg_id) HAVING TRUE [[AND MIN(f.lvl) = {{level}}]] ORDER BY MIN(f.lvl), SUM(f.tenants_ans30) DESC, SUM(COALESCE(act.n,0)) DESC` },
+ WHERE TRUE [[AND (COALESCE(own.nm, f.pg_id) ILIKE '%' || {{owner}} || '%' OR f.pg_name ILIKE '%' || {{owner}} || '%')]] GROUP BY f.pg_id HAVING TRUE [[AND MIN(f.lvl) = {{level}}]] ORDER BY MIN(f.lvl), SUM(f.tenants_ans30) DESC, SUM(COALESCE(act.n,0)) DESC` },
   });
   Object.assign(NOTE, {
     ex_power_all: "The same count with daily notices included.", ex_heard_all: "The same count with daily notices included.", ex_tenants_all: "The same count with daily notices included.",
@@ -83,7 +83,7 @@ module.exports = (S) => {
     ex_lever: "Built from the WhatsApp vs pop-up numbers in section 5, so it updates with the data and the filter.",
     tenants30: "Only active tenants at properties that sent at least one survey in the last 30 days. Asked = got at least one survey in the last 30 days; answered = answered at least one.",
     props: "Every active property, with its level and next action. Metabase shows the first 2,000 rows here; download the card (the arrow at its top right) for all of them. Use the Level filter at the top to list one level, for example Power, or 7 Never sent for the working list. Asked, no answer = tenants asked in the last 30 days who answered nothing in that time.",
-    owners_lvl: "The same, one row per owner (all their owner accounts together). An owner takes the best level of any property. The Level filter picks owners by their best level.",
+    owners_lvl: "The same, one row per owner account. An owner takes the best level of any property. The Level filter picks owners by their best level.",
   });
   Object.assign(TITLE, {
     ex_heard: "Properties hearing from tenants (30 days)", ex_power: "Properties hearing from tenants in 3 of the last 4 months", ex_tenants: "Tenants who answered (30 days)",
@@ -103,6 +103,6 @@ module.exports = (S) => {
   const i5 = L.findIndex((x) => x.text === "## 6. What are tenants saying, and does it help the owner?");
   L.splice(i5, 0, K("tenants30", 24, 5));
   const ip = L.findIndex((x) => x.card === "props"); L.splice(ip, 1);
-  const i8 = L.findIndex((x) => x.text?.startsWith("## 9."));
-  L.splice(i8, 0, H("8. Which properties and owners, at what level"), K("props", 24, 10), K("owners_lvl", 24, 10));
+  const i8 = L.findIndex((x) => x.text?.startsWith("## 10."));
+  L.splice(i8, 0, H("9. Which properties and owners, at what level"), K("props", 24, 10), K("owners_lvl", 24, 10));
 };

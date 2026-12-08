@@ -29,10 +29,10 @@ const ACT = (where) => `WITH ${FACTS},
    FROM tenant t JOIN property hp ON hp.id=t.property_id JOIN property lp ON lp.id::text=t.firebase_id
    WHERE hp.pg_id='Rt7Oa2L3A4PiHb0NvSh2rQvods93' AND t.status IN (1,2) AND LENGTH(t.firebase_id)=36 AND lp.pg_id IN (SELECT pg_id FROM base) GROUP BY 1),
  l AS (SELECT * FROM p WHERE ${where})
- SELECT COALESCE(own.nm, l.pg_id) AS "Owner", COALESCE(string_agg(DISTINCT pm.nm, ', '), 'not assigned') AS "Portfolio manager", COUNT(DISTINCT l.pg_id) AS "Owner accounts", COUNT(*) AS "Properties", SUM(l.tenants) AS "Active tenants",
+ SELECT MAX(COALESCE(own.nm, l.pg_id)) AS "Owner", COALESCE(MAX(pm.nm), 'not assigned') AS "Portfolio manager", COUNT(*) AS "Properties", SUM(l.tenants) AS "Active tenants",
   ${IST("MAX(l.last_send)")} AS "Last survey sent", ${IST("MAX(l.last_ans)")} AS "Last tenant answer",
   LEFT(string_agg(l.pg_name || ' (' || l.tenants || ')', ', ' ORDER BY l.tenants DESC), 110) AS "Biggest properties (active tenants)"
- FROM l LEFT JOIN own ON own.pg_id=l.pg_id LEFT JOIN pm ON pm.pg_id=l.pg_id WHERE TRUE [[AND (COALESCE(own.nm, l.pg_id) ILIKE '%' || {{owner}} || '%' OR l.pg_name ILIKE '%' || {{owner}} || '%')]] GROUP BY COALESCE(own.nm, l.pg_id) ORDER BY SUM(l.tenants) DESC LIMIT 15`;
+ FROM l LEFT JOIN own ON own.pg_id=l.pg_id LEFT JOIN pm ON pm.pg_id=l.pg_id WHERE TRUE [[AND (COALESCE(own.nm, l.pg_id) ILIKE '%' || {{owner}} || '%' OR l.pg_name ILIKE '%' || {{owner}} || '%')]] GROUP BY l.pg_id ORDER BY SUM(l.tenants) DESC LIMIT 15`;
 
 const NEW = {
   head_power: { name: "Reviews · Properties hearing from tenants in 3 of the last 4 months", display: "scalar", vs: {},
@@ -176,13 +176,13 @@ const layout = [
   K("nps", 24, 7),
   K("paid", 24, 5),
   H("7. Who should we act on?"),
-  T(`Four lists, one row per owner (all their owner accounts together), with the biggest properties named. Each title says the suggested action. **Portfolio manager** comes from Sales Hub; "not assigned" means the owner's Sales Hub account sits in a yearly users group, not with a person, or is not in Sales Hub. Click the column to filter to one manager. An owner can be in more than one list.
+  T(`Four lists, one row per owner account, with the biggest properties named. Each title says the suggested action. **Portfolio manager** comes from Sales Hub; "not assigned" means the owner's Sales Hub account sits in a yearly users group, not with a person, or is not in Sales Hub. Click the column to filter to one manager. An owner can be in more than one list.
 A fifth list, **owners who opened Reviews but never sent**, cannot be built yet: most app opens carry no property id and CleverTap data is not in this database (section 10).`, 2),
   K("act_popup", 24, 10), K("act_flood", 24, 10), K("act_slip", 24, 10), K("act_paid", 24, 10),
   K("props", 24, 10),
   H("8. Other tenant ratings (not counted in the levels)"),
   K("other", 18, 4), K("public_reviews", 6, 4),
-  H("9. What this page cannot show yet"),
+  H("10. What this page cannot show yet"),
   T(`- **Found it, per owner:** 76% of Reviews opens in the app carry no property id, and CleverTap data is not in this database. CleverTap totals, 9 Sep to 7 Dec: 1,913 people opened Reviews 5,624 times. Fix: rentokmanagerflutter 574.
 - **Read it:** no app event when an owner opens Responses or results. Fix: rentokmanagerflutter 574.
 - **Channel per answer:** answers do not record WhatsApp or pop-up, and link opens are not recorded. Fix: rentok-backend 8724.

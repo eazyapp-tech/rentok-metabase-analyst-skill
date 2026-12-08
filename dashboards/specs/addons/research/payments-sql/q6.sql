@@ -1,0 +1,1 @@
+SELECT regexp_replace(remarks, '[0-9a-f-]{36}|[0-9]{4,}', '#', 'g') r, COUNT(*) n, SUM(amount) amt, MIN(amount) mn, MAX(amount) mx FROM wallet WHERE created_at >= now()-interval '60 days' AND category='Settlement charges' AND type=2 GROUP BY 1 ORDER BY n DESC LIMIT 20

@@ -9,15 +9,15 @@ const KIND = `CASE WHEN s.system_purpose='room_cleaning' THEN 'Daily room cleani
 const TI = `ti AS MATERIALIZED (SELECT i.id, s.property_id, i.created_at, i.submitted_at, i.team_member_id, (i.latitude IS NOT NULL) has_loc, (s.system_purpose='room_cleaning') rc, ${KIND} kind
    FROM task_instance i JOIN task_schedule s ON s.id=i.schedule_id JOIN base b ON b.property_id=s.property_id)`;
 const FACTS = `${BASE}, ${TI},
- tpl AS (SELECT DISTINCT t.pg_id FROM task_template t JOIN base b ON b.pg_id=t.pg_id),
- sch AS (SELECT s.property_id, BOOL_OR(s.is_active) act, BOOL_OR(s.is_active AND s.system_purpose='room_cleaning') rc_on, BOOL_OR(s.is_active AND COALESCE(s.system_purpose,'')<>'room_cleaning') own_on
+ tpl AS MATERIALIZED (SELECT DISTINCT t.pg_id FROM task_template t JOIN base b ON b.pg_id=t.pg_id),
+ sch AS MATERIALIZED (SELECT s.property_id, BOOL_OR(s.is_active) act, BOOL_OR(s.is_active AND s.system_purpose='room_cleaning') rc_on, BOOL_OR(s.is_active AND COALESCE(s.system_purpose,'')<>'room_cleaning') own_on
    FROM task_schedule s JOIN base b ON b.property_id=s.property_id GROUP BY 1),
- agg AS (SELECT property_id, COUNT(*) FILTER (WHERE created_at>=now()-interval '30 days') sent30, COUNT(*) FILTER (WHERE submitted_at>=now()-interval '30 days') done30,
+ agg AS MATERIALIZED (SELECT property_id, COUNT(*) FILTER (WHERE created_at>=now()-interval '30 days') sent30, COUNT(*) FILTER (WHERE submitted_at>=now()-interval '30 days') done30,
    COUNT(*) FILTER (WHERE submitted_at>=now()-interval '30 days' AND rc) rc_done30, COUNT(DISTINCT team_member_id) FILTER (WHERE submitted_at>=now()-interval '30 days') members30,
    COUNT(*) FILTER (WHERE submitted_at>=now()-interval '30 days' AND has_loc) loc30, MAX(created_at) last_sent, MAX(submitted_at) last_done,
    COUNT(DISTINCT date_trunc('month', submitted_at AT TIME ZONE 'Asia/Kolkata')) FILTER (WHERE submitted_at AT TIME ZONE 'Asia/Kolkata' >= ${M0} - interval '3 months') m4
    FROM ti GROUP BY 1),
- f AS (SELECT b.property_id, b.pg_id, b.pg_name, b.saleshub_paid_owner paid, (tp.pg_id IS NOT NULL) has_tpl, (sc.property_id IS NOT NULL) ever_set, COALESCE(sc.act,false) running,
+ f AS MATERIALIZED (SELECT b.property_id, b.pg_id, b.pg_name, b.saleshub_paid_owner paid, (tp.pg_id IS NOT NULL) has_tpl, (sc.property_id IS NOT NULL) ever_set, COALESCE(sc.act,false) running,
    COALESCE(sc.rc_on,false) rc_on, COALESCE(sc.own_on,false) own_on, COALESCE(a.sent30,0) sent30, COALESCE(a.done30,0) done30, COALESCE(a.rc_done30,0) rc_done30,
    COALESCE(a.members30,0) members30, COALESCE(a.loc30,0) loc30, a.last_sent, a.last_done, COALESCE(a.m4,0) m4,
    CASE WHEN a.last_done>=now()-interval '30 days' AND a.m4>=3 THEN '1 Power'
@@ -28,11 +28,11 @@ const FACTS = `${BASE}, ${TI},
         WHEN sc.property_id IS NOT NULL THEN '6 Set up, never done'
         ELSE '7 Never set up' END lvl
   FROM base b LEFT JOIN tpl tp ON tp.pg_id=b.pg_id LEFT JOIN sch sc ON sc.property_id=b.property_id LEFT JOIN agg a ON a.property_id=b.property_id)`;
-const OWN = `own AS (SELECT o.pg_id, COALESCE(NULLIF(TRIM(o.company_name),''), NULLIF(TRIM(o.owner_name),''), o.pg_name, o.pg_id) nm FROM property o WHERE o.pg_number=1)`;
+const OWN = `own AS MATERIALIZED (SELECT o.pg_id, COALESCE(NULLIF(TRIM(o.company_name),''), NULLIF(TRIM(o.owner_name),''), o.pg_name, o.pg_id) nm FROM property o WHERE o.pg_number=1 AND o.pg_id IN (SELECT pg_id FROM base))`;
 const PM = `pm AS MATERIALIZED (SELECT lp.pg_id, string_agg(DISTINCT hp.pg_name, ', ') FILTER (WHERE hp.pg_name !~* '^([0-9]{4} users|users older|test account)') nm
    FROM tenant t JOIN property hp ON hp.id=t.property_id JOIN property lp ON lp.id::text=t.firebase_id
    WHERE hp.pg_id='Rt7Oa2L3A4PiHb0NvSh2rQvods93' AND t.status IN (1,2) AND LENGTH(t.firebase_id)=36 AND lp.pg_id IN (SELECT pg_id FROM base) GROUP BY 1)`;
-const ACTT = `act AS (SELECT t.property_id, COUNT(*) n FROM tenant t JOIN base b ON b.property_id=t.property_id WHERE t.status=1 GROUP BY 1)`;
+const ACTT = `act AS MATERIALIZED (SELECT t.property_id, COUNT(*) n FROM tenant t JOIN base b ON b.property_id=t.property_id WHERE t.status=1 GROUP BY 1)`;
 const OWNF = (o, p) => `[[AND (COALESCE(own.nm, ${o}) ILIKE '%' || {{owner}} || '%' OR ${p} ILIKE '%' || {{owner}} || '%')]]`;
 const NEXT = `CASE f.lvl WHEN '1 Power' THEN 'Keep going' WHEN '2 Regular' THEN 'Help make it a habit' WHEN '3 Light' THEN 'Help make it a habit'
    WHEN '4 Slipping' THEN 'Call and restart' WHEN '5 Dormant' THEN 'Call and restart' WHEN '6 Set up, never done' THEN 'Check the team gets the link, reassign'
@@ -52,10 +52,10 @@ const big = (cond) => `WITH ${ASOF} SELECT ${IST("t.tt")} AS "Date", COUNT(p.pro
 // owner-grouped lists of who to act on
 const ACT = (where, order = "SUM(l.tenants) DESC") => `WITH ${FACTS}, ${OWN}, ${PM}, ${ACTT},
  l AS (SELECT f.*, COALESCE(act.n,0) tenants FROM f LEFT JOIN act ON act.property_id=f.property_id WHERE ${where.replace(/\bl\.tenants\b/g, 'COALESCE(act.n,0)').replace(/\bl\./g, 'f.')})
- SELECT COALESCE(own.nm, l.pg_id) AS "Owner", COALESCE(string_agg(DISTINCT pm.nm, ', '), 'not assigned') AS "Portfolio manager", COUNT(DISTINCT l.pg_id) AS "Owner accounts", COUNT(*) AS "Properties",
+ SELECT MAX(COALESCE(own.nm, l.pg_id)) AS "Owner", COALESCE(MAX(pm.nm), 'not assigned') AS "Portfolio manager", COUNT(*) AS "Properties",
   SUM(l.tenants) AS "Active tenants", SUM(l.sent30) AS "Task rows created (30 days)", SUM(l.done30) AS "Tasks submitted (30 days)", ${IST("MAX(l.last_done)")} AS "Last task submitted",
   LEFT(string_agg(l.pg_name || ' (' || l.tenants || ')', ', ' ORDER BY l.tenants DESC), 110) AS "Biggest properties (active tenants)"
- FROM l LEFT JOIN own ON own.pg_id=l.pg_id LEFT JOIN pm ON pm.pg_id=l.pg_id WHERE TRUE ${OWNF("l.pg_id", "l.pg_name")} GROUP BY COALESCE(own.nm, l.pg_id) ORDER BY ${order} LIMIT 15`;
+ FROM l LEFT JOIN own ON own.pg_id=l.pg_id LEFT JOIN pm ON pm.pg_id=l.pg_id WHERE TRUE ${OWNF("l.pg_id", "l.pg_name")} GROUP BY l.pg_id ORDER BY ${order} LIMIT 15`;
 
 const NEW = {
   ex_done: { name: "Tasks · Properties where the team submitted a task, last 30 days", display: "smartscalar", vs: {}, sql: big("p.la > t.tt - interval '30 days'") },
@@ -127,11 +127,11 @@ const NEW = {
  WHERE TRUE [[AND f.lvl = {{level}}]] ${OWNF("f.pg_id", "f.pg_name")} ORDER BY f.lvl, f.done30 DESC, COALESCE(act.n,0) DESC` },
   owners_lvl: { name: "Tasks · Which owners, at what level", display: "table", vs: {},
     sql: `WITH ${FACTS}, ${OWN}, ${PM}, ${ACTT}
- SELECT COALESCE(own.nm, f.pg_id) AS "Owner", COALESCE(string_agg(DISTINCT pm.nm, ', '),'not assigned') AS "Portfolio manager", MIN(f.lvl) AS "Best level",
+ SELECT MAX(COALESCE(own.nm, f.pg_id)) AS "Owner", COALESCE(MAX(pm.nm),'not assigned') AS "Portfolio manager", MIN(f.lvl) AS "Best level",
   COUNT(*) FILTER (WHERE f.ever_set) AS "Properties set up", COUNT(*) AS "Active properties", SUM(COALESCE(act.n,0)) AS "Active tenants",
   SUM(f.sent30) AS "Task rows created (30 days)", SUM(f.done30) AS "Tasks submitted (30 days)", ${IST("MAX(f.last_done)")} AS "Last task submitted"
  FROM f LEFT JOIN own ON own.pg_id=f.pg_id LEFT JOIN pm ON pm.pg_id=f.pg_id LEFT JOIN act ON act.property_id=f.property_id
- WHERE TRUE ${OWNF("f.pg_id", "f.pg_name")} GROUP BY COALESCE(own.nm, f.pg_id) HAVING TRUE [[AND MIN(f.lvl) = {{level}}]] ORDER BY MIN(f.lvl), SUM(f.done30) DESC, SUM(COALESCE(act.n,0)) DESC` },
+ WHERE TRUE ${OWNF("f.pg_id", "f.pg_name")} GROUP BY f.pg_id HAVING TRUE [[AND MIN(f.lvl) = {{level}}]] ORDER BY MIN(f.lvl), SUM(f.done30) DESC, SUM(COALESCE(act.n,0)) DESC` },
   assets: { name: "Tasks · Assets: properties and assets", display: "table", vs: {},
     sql: `WITH ${BASE}, inv AS (SELECT i.id, i.property_id, i.created_at FROM inventory i JOIN base b ON b.property_id=i.property_id WHERE COALESCE(i.is_deleted,false)=false),
  lg AS (SELECT DISTINCT inv.property_id FROM asset_activity_log_map m JOIN inv ON inv.id=m.asset_id WHERE m.created_at>=now()-interval '30 days')
@@ -165,7 +165,7 @@ const NOTE = {
   act_tpl: "The owner made a checklist, and this property never got a schedule. Suggested action: help set up the first schedule. Top 15 owners.",
   act_paid: "Paid plan, 50 or more active tenants, no checklist and no schedule. Suggested action: show them Tasks. Top 15 owners.",
   props: "Every active property, with its level and next action. Pick a level in the Level filter to get a working list, for example 7 Never set up. Metabase shows the first 2,000 rows here; download the card (the arrow at its top right) for all of them.",
-  owners_lvl: "The same, one row per owner (all their owner accounts together). An owner takes the best level of any property. The Level filter picks owners by their best level.",
+  owners_lvl: "The same, one row per owner account. An owner takes the best level of any property. The Level filter picks owners by their best level.",
   assets: "Assets are a separate feature, not counted in the levels.",
   checklist: "The tenant move-in and move-out checklist, a separate feature, not counted in the levels. Type is shown as stored.",
 };
@@ -204,7 +204,7 @@ const layout = [
   H("5. Do teams keep completing tasks?"),
   K("keep", 24, 6),
   H("6. Who should we act on?"),
-  T(`Five lists, one row per owner (all their owner accounts together), with the biggest properties named. Each title says the suggested action. **Portfolio manager** comes from Sales Hub; "not assigned" means the owner's Sales Hub account sits in a yearly users group, not with a person, or is not in Sales Hub. An owner can be in more than one list.`, 2),
+  T(`Five lists, one row per owner account, with the biggest properties named. Each title says the suggested action. **Portfolio manager** comes from Sales Hub; "not assigned" means the owner's Sales Hub account sits in a yearly users group, not with a person, or is not in Sales Hub. An owner can be in more than one list.`, 2),
   K("act_nodone", 24, 10), K("act_rc", 24, 10), K("act_slip", 24, 10), K("act_tpl", 24, 10), K("act_paid", 24, 10),
   H("7. Which properties and owners, at what level"),
   K("props", 24, 10), K("owners_lvl", 24, 10),

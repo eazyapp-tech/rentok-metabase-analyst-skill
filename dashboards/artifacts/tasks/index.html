@@ -1,0 +1,74 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<link rel="stylesheet" href="style.css">
+<div class="ad">
+<header id="top"><h1>Tasks: do property teams complete the tasks owners set?</h1>
+<p class="ad-lead" data-draw="lever" data-source="ex_lever" data-field="What this means, and the biggest lever">—</p>
+<p class="ad-meta">Numbers as of <span class="dash-skeleton" data-draw="updated" data-source="snapshot">—</span>. Refreshed every morning at 8 AM IST from production. Filters (Sales Hub, level, owner search) and full lists are on the <a href="https://metabase.rentok.com/dashboard/265" target="_blank" rel="noopener">Metabase dashboard</a>.</p>
+<ul></ul>
+<p><strong>The goal:</strong> every active property uses Tasks. Active = Rs 100 or more collected in the last 90 days.</p>
+<p><strong>The headline (Sanchay, 8 Dec 2026):</strong> active properties where the team completed at least one task in the last 30 days. Completed means submitted through the task link; who submitted is not checked yet (backend issue 8738). RentOk creates task rows by itself on every run, so rows created do not count.</p>
+<p><strong>How to read this page:</strong> each heading is a question. Each card's note (the i next to its title) says what it counts. Words are in the glossary at the bottom. Counts cover the 30 days up to now unless a card says otherwise; months and weeks are IST. History is counted among properties active today. The Sales Hub filter changes every card. The Level filter changes only the two tables in section 7. Type part of an owner or property name in <strong>Owner or property</strong> to narrow the lists in sections 6 and 7. The table in section 7 holds every active property: pick a level to get a working list.</p>
+</header>
+<h2 id="at-a-glance">At a glance</h2>
+<div class="ad-kpis">
+<div class="ad-card" id="ex_done"><div class="ad-label">Properties where the team submitted a task (30 days)</div><div class="dash-skeleton" data-draw="ex_done" data-source="ex_done" data-fetchpriority="high">—</div></div>
+<div class="ad-card" id="ex_power"><div class="ad-label">Properties submitting tasks in 3 of the last 4 months</div><div class="dash-skeleton" data-draw="ex_power" data-source="ex_power" data-fetchpriority="high">—</div></div>
+<div class="ad-card" id="ex_tasks"><div class="ad-label">Tasks submitted (30 days)</div><div class="dash-skeleton" data-draw="ex_tasks" data-source="ex_tasks" data-fetchpriority="high">—</div></div>
+<div class="ad-card" id="ex_done_pct"><div class="ad-label">of active properties</div><div class="dash-skeleton" data-draw="ex_done_pct" data-source="ex_done_pct" data-fetchpriority="high">—</div></div>
+<div class="ad-card" id="ex_power_pct"><div class="ad-label">of active properties</div><div class="dash-skeleton" data-draw="ex_power_pct" data-source="ex_power_pct" data-fetchpriority="high">—</div></div>
+<div class="ad-card" id="ex_tasks_pct"><div class="ad-label">of task rows created</div><div class="dash-skeleton" data-draw="ex_tasks_pct" data-source="ex_tasks_pct" data-fetchpriority="high">—</div></div>
+</div>
+<section class="ad-card ad-wide" id="ex_lever"><h3>What this means, and the biggest lever</h3><p class="ad-note">Built from the same numbers as the rest of the page, so it updates with the data and the filter.</p>
+<div class="dash-skeleton ad-tablebox" data-draw="ex_lever" data-source="ex_lever">—</div></section>
+<h2 id="1-where-are-we-against-the-goal">1. Where are we against the goal?</h2>
+<section class="ad-card ad-wide" id="chain"><h3>The steps, each counted on its own, with owner accounts</h3><p class="ad-note">Each step is counted on its own, not as a funnel: a property can submit a task from a schedule switched off since. Found it is counted by owner: a checklist belongs to the owner account, not one property.</p>
+<div class="dash-skeleton ad-tablebox" data-draw="chain" data-source="chain">—</div></section>
+<h2 id="2-task-rows-created-are-not-tasks-done">2. Task rows created are not tasks done</h2>
+<section class="ad-card ad-wide" id="kinds"><h3>Task rows created vs submitted, by kind (30 days)</h3><p class="ad-note">Why the roadmap's 62,329 tasks in 30 days and about 100 properties both hold: RentOk creates one task row per run, per room or team member, whether or not anyone gets or does it. Counted here for active properties only; most rows sit at properties outside them.</p>
+<div class="dash-skeleton ad-tablebox" data-draw="kinds" data-source="kinds">—</div></section>
+<section class="ad-card ad-wide" id="trend"><h3>Month by month: task rows created and tasks submitted</h3><p class="ad-note">Task rows RentOk created, against tasks submitted, by month (IST), among properties active today.</p>
+<div class="ad-chartbox" data-draw="trend-chart" data-source="trend"></div>
+<div class="dash-skeleton ad-tablebox" data-draw="trend" data-source="trend" data-fetchpriority="low">—</div></section>
+<h2 id="3-is-it-growing">3. Is it growing?</h2>
+<section class="ad-card ad-wide" id="weekly"><h3>Week by week: properties submitting, tasks submitted</h3><p class="ad-note">Each week, active properties where a task was submitted, and how many tasks. The current week is not finished.</p>
+<div class="ad-chartbox" data-draw="weekly-chart" data-source="weekly"></div>
+<div class="dash-skeleton ad-tablebox" data-draw="weekly" data-source="weekly" data-fetchpriority="low">—</div></section>
+<h2 id="4-how-many-properties-at-each-level">4. How many properties at each level?</h2>
+<section class="ad-card ad-wide" id="levels"><h3>Levels, properties</h3><p class="ad-note">Every active property gets one level. Never set up = no task schedule.</p>
+<div class="dash-skeleton ad-tablebox" data-draw="levels" data-source="levels">—</div></section>
+<section class="ad-card ad-wide" id="owner_levels"><h3>Levels, owner accounts</h3><p class="ad-note">An owner account takes the best level of any of its properties.</p>
+<div class="dash-skeleton ad-tablebox" data-draw="owner_levels" data-source="owner_levels">—</div></section>
+<h2 id="5-do-teams-keep-completing-tasks">5. Do teams keep completing tasks?</h2>
+<section class="ad-card ad-wide" id="keep"><h3>Do teams keep submitting tasks? By month of the first one</h3><p class="ad-note">Properties grouped by the month their first task was submitted. Still submitting next month = a task submitted the month after. A month that has not closed shows 'not measurable yet'.</p>
+<div class="dash-skeleton ad-tablebox" data-draw="keep" data-source="keep">—</div></section>
+<h2 id="6-who-should-we-act-on">6. Who should we act on?</h2>
+<div class="ad-text"><p>Five lists, one row per owner account, with the biggest properties named. Each title says the suggested action. <strong>Portfolio manager</strong> comes from Sales Hub; &quot;not assigned&quot; means the owner's Sales Hub account sits in a yearly users group, not with a person, or is not in Sales Hub. An owner can be in more than one list.</p></div>
+<section class="ad-card ad-wide" id="act_nodone"><h3>Checklist rows created, nothing submitted: check the link, reassign</h3><p class="ad-note">Owner checklist running, task rows created in the last 30 days, nothing submitted. Task rows created counts every kind, room cleaning included. Suggested action: check the team gets the WhatsApp link, and reassign. Top 15 owners by rows created.</p>
+<div class="dash-skeleton ad-tablebox" data-draw="act_nodone" data-source="act_nodone">—</div></section>
+<section class="ad-card ad-wide" id="act_rc"><h3>Room cleaning on, nothing submitted: check the flow with the owner</h3><p class="ad-note">Daily room cleaning switched on, no cleaning task submitted in 30 days. Suggested action: check the flow with the owner; this looks like a product problem (backend issue 8739). Top 15 owners.</p>
+<div class="dash-skeleton ad-tablebox" data-draw="act_rc" data-source="act_rc">—</div></section>
+<section class="ad-card ad-wide" id="act_slip"><h3>Used to submit tasks, stopped: call and restart</h3><p class="ad-note">Tasks were submitted before, nothing in the last 31 days or more. Suggested action: call and restart. Top 15 owners.</p>
+<div class="dash-skeleton ad-tablebox" data-draw="act_slip" data-source="act_slip">—</div></section>
+<section class="ad-card ad-wide" id="act_tpl"><h3>Made a checklist, never scheduled: help set up the first schedule</h3><p class="ad-note">The owner made a checklist, and this property never got a schedule. Suggested action: help set up the first schedule. Top 15 owners.</p>
+<div class="dash-skeleton ad-tablebox" data-draw="act_tpl" data-source="act_tpl">—</div></section>
+<section class="ad-card ad-wide" id="act_paid"><h3>Paid plan, 50+ active tenants, never set up: show Tasks</h3><p class="ad-note">Paid plan, 50 or more active tenants, no checklist and no schedule. Suggested action: show them Tasks. Top 15 owners.</p>
+<div class="dash-skeleton ad-tablebox" data-draw="act_paid" data-source="act_paid">—</div></section>
+<h2 id="7-which-properties-and-owners-at-what-le">7. Which properties and owners, at what level</h2>
+<section class="ad-card ad-wide" id="props"><h3>Every active property, its level and next action</h3><p class="ad-note">Every active property, with its level and next action. Pick a level in the Level filter to get a working list, for example 7 Never set up. Metabase shows the first 2,000 rows here; download the card (the arrow at its top right) for all of them.</p>
+<div class="dash-skeleton ad-tablebox" data-draw="props" data-source="props">—</div></section>
+<section class="ad-card ad-wide" id="owners_lvl"><h3>Which owners, at what level</h3><p class="ad-note">The same, one row per owner account. An owner takes the best level of any property. The Level filter picks owners by their best level.</p>
+<div class="dash-skeleton ad-tablebox" data-draw="owners_lvl" data-source="owners_lvl">—</div></section>
+<h2 id="8-assets-and-the-move-in-and-move-out-ch">8. Assets and the move-in and move-out checklist (not counted in the levels)</h2>
+<section class="ad-card ad-wide" id="assets"><h3>Assets</h3><p class="ad-note">Assets are a separate feature, not counted in the levels.</p>
+<div class="dash-skeleton ad-tablebox" data-draw="assets" data-source="assets">—</div></section>
+<section class="ad-card ad-wide" id="checklist"><h3>Move-in and move-out checklist (30 days)</h3><p class="ad-note">The tenant move-in and move-out checklist, a separate feature, not counted in the levels. Type is shown as stored.</p>
+<div class="dash-skeleton ad-tablebox" data-draw="checklist" data-source="checklist">—</div></section>
+<h2 id="9-what-this-page-cannot-show-yet">9. What this page cannot show yet</h2>
+<div class="ad-text"><ul><li><strong>Found it, per property:</strong> no app or web event fires when an owner opens Tasks or makes a checklist. Fix: backend issue 8741.</li><li><strong>Tasks never expire:</strong> a task nobody does stays pending forever, so counts of pending tasks keep growing. Fix: backend issue 8740.</li><li><strong>Room cleaning:</strong> 402,233 rows made ever, 46 completed. Fix: backend issue 8739.</li><li><strong>Proof:</strong> the task link needs no login and the answers, the team member and the location are taken as sent. Fix: backend issue 8738.</li><li><strong>Reviewed:</strong> the owner cannot approve or reject a completed task; the fields exist but are never filled. Needs a product decision: backend issue 8742.</li></ul></div>
+<h2 id="words-on-this-page">Words on this page</h2>
+<div class="ad-text"><ul><li><strong>Active property:</strong> Rs 100 or more collected in the last 90 days, from card 1480. Test, deleted and locked properties, the demo property and RentOk's own plans account are left out.</li><li><strong>Owner account:</strong> one pg_id. An owner account takes the best level of any of its properties.</li><li><strong>Checklist:</strong> a task template the owner makes. <strong>Schedule:</strong> when it runs (one time, daily, weekly, monthly) and for whom.</li><li><strong>Task row (created):</strong> one task RentOk creates for one team member or room on one run. Active team members get it as a WhatsApp link; inactive ones still get a row but no message. <strong>Submitted / completed:</strong> someone sent the task in through its link. The link needs no login (backend issue 8738).</li><li><strong>Power / in 3 of the last 4 months:</strong> tasks submitted in 3 of the last 4 calendar months, one of them in the last 30 days. <strong>Regular:</strong> last 30 days and 2 of the last 4 months. <strong>Light:</strong> last 30 days only. <strong>Slipping:</strong> last completed 31 to 60 days ago. <strong>Dormant:</strong> completed before, nothing in 60 days. <strong>Set up, never done:</strong> a schedule, no task ever completed. <strong>Never set up:</strong> no schedule.</li><li><strong>Daily room cleaning:</strong> a built-in daily schedule that makes one cleaning task per room each day.</li></ul></div>
+<footer class="ad-note">Every number comes from one file of the Metabase cards above, saved each morning after the dashboard's checks pass (sums agree, filters list what they say, counts match the tables). If a check fails, the file is not replaced and the date above stays old. Open Sources to see each card's rows.</footer>
+</div>
+<script src="lib.js"></script>
+<script src="cards.js"></script>

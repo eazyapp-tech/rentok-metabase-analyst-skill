@@ -1,0 +1,31 @@
+{
+ "feature": "tasks",
+ "did": 265,
+ "title": "Tasks: do property teams complete the tasks owners set?",
+ "metabase": "https://metabase.rentok.com/dashboard/265",
+ "keys": [
+  "ex_done",
+  "ex_power",
+  "ex_tasks",
+  "ex_done_pct",
+  "ex_power_pct",
+  "ex_tasks_pct",
+  "ex_lever",
+  "chain",
+  "kinds",
+  "trend",
+  "weekly",
+  "levels",
+  "owner_levels",
+  "keep",
+  "act_nodone",
+  "act_rc",
+  "act_slip",
+  "act_tpl",
+  "act_paid",
+  "props",
+  "owners_lvl",
+  "assets",
+  "checklist"
+ ]
+}
