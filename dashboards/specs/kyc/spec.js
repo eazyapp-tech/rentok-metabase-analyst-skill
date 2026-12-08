@@ -84,7 +84,7 @@ const NEW = {
     sql: `WITH ${FACTS} SELECT SUM(mi30) AS "Moved in (30 days)", SUM(mi30_ver) AS "Verified", ${pct("SUM(mi30_ver)", "SUM(mi30)")} AS "% verified", SUM(mi30_unver) AS "Not verified", ${RS}*SUM(mi30_unver) AS "Rs left on the table" FROM f` },
   ex_lever: { name: "KYC · What this means, and the biggest lever", display: "table", vs: {},
     sql: `WITH ${FACTS} SELECT to_char(COALESCE(SUM(mi30),0),'FM99,99,999') || ' tenants moved in at active properties in the last 30 days and ' || to_char(COALESCE(SUM(mi30_unver),0),'FM99,99,999') || ' of them are not verified, Rs '
-      || to_char(${RS}*to_char(COALESCE(SUM(mi30_unver),0),'FM99,99,999'),'FM99,99,99,999') || ' at Rs ${RS} a check. ' || to_char(COALESCE(SUM(mi30_unver) FILTER (WHERE no_credits),0),'FM99,99,999') || ' of those are at owners with no KYC Credits left, and '
+      || to_char(${RS}*COALESCE(SUM(mi30_unver),0),'FM99,99,99,999') || ' at Rs ${RS} a check. ' || to_char(COALESCE(SUM(mi30_unver) FILTER (WHERE no_credits),0),'FM99,99,999') || ' of those are at owners with no KYC Credits left, and '
       || to_char(COALESCE(SUM(mi30_unver) FILTER (WHERE lvl='6 On, never verified'),0),'FM99,99,999') || ' at properties that have never verified anyone. Biggest lever: top up the owners who ran out (list 1 in section 6), then show the never-verified properties how tenants verify (list 2).' AS "What this means, and the biggest lever" FROM f` },
   chain: { name: "KYC · The steps, each counted on its own", display: "table", vs: {},
     sql: `WITH ${FACTS}, t AS (SELECT COUNT(*) np FROM f),
