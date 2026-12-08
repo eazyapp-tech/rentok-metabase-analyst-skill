@@ -35,10 +35,10 @@ const ACT = (where) => `WITH ${FACTS},
 
 const NEW = {
   head_power: { name: "Reviews · Properties hearing from tenants in 3 of the last 4 months", display: "scalar", vs: {},
-    sql: `WITH ${FACTS} SELECT COUNT(*) FILTER (WHERE lvl='1 Power') AS "Properties hearing from tenants every month" FROM f` },
+    sql: `WITH ${FACTS} SELECT COUNT(*) FILTER (WHERE lvl='1 Power') AS "Properties hearing from tenants in 3 of the last 4 months" FROM f` },
   head_power_pct: { name: "Reviews · % of active properties hearing from tenants in 3 of the last 4 months", display: "scalar", vs: pc(["% of active properties"]),
     sql: `WITH ${FACTS} SELECT ROUND(100.0*COUNT(*) FILTER (WHERE lvl='1 Power')/NULLIF(COUNT(*),0),2) AS "% of active properties" FROM f` },
-  funnel: { name: "Reviews · Where properties drop off", display: "funnel", vs: { "funnel.dimension": "Step", "funnel.metric": "Properties" },
+  funnel: { name: "Reviews · Steps from the first survey, each counted on its own", display: "row", vs: { "graph.dimensions": ["Step"], "graph.metrics": ["Properties"], "graph.show_values": true },
     sql: `WITH ${FACTS} SELECT * FROM (VALUES
       (1,'Ever sent a survey',(SELECT COUNT(*) FROM f WHERE ever_sent)),
       (2,'Sent one in the last 30 days',(SELECT COUNT(*) FROM f WHERE sends30>0)),
@@ -101,7 +101,7 @@ const NOTE = {
   chain: "Each step with properties and owner accounts, and the share of all active ones. Steps 1 and 5 cannot be counted yet (section 10).",
   weekly: "Bars: properties whose tenants answered for the first time ever that week (green), and properties that had an answer in the 30 days before the week and none in the 30 days up to its end (red). Line: properties with an answer in the 30 days up to the week end. Last 16 weeks, IST; the current week is not finished. It counts whole days, so the line can differ by one or two from the 30-day headline.",
   trend: "Calendar months, IST. Properties that sent at least one survey, and properties where at least one tenant answered.",
-  funnel: "Starts at the first send, because 9 in 10 active properties never sent one (number on the right). Each step is a subset of the one before.",
+  funnel: "Starts at the first send, because 9 in 10 active properties never sent one (number on the right). Each step is counted on its own, not as a funnel: a property can hear back in the last 30 days from a survey it sent earlier, so a later step is not always inside the one before.",
   never_props: "Active properties that have never sent a survey.",
   never_owners: "Owner accounts where no property has ever sent a survey.",
   levels_sent: "Power: answers in 3 of the last 4 months incl. the last 30 days. Regular: last 30 days and 2 of 4 months. Light: last 30 days only. Slipping: last answer 31 to 60 days ago. Dormant: none in 60 days.",
@@ -126,8 +126,8 @@ const NOTE = {
 };
 
 const TITLE = {
-  head_power: "Properties hearing from tenants every month", head_power_pct: "% of active properties, every month",
-  weekly: "Week by week: started hearing back, went silent, total", funnel: "Where properties drop off, from the first survey",
+  head_power: "Properties hearing from tenants in 3 of the last 4 months", head_power_pct: "% of active properties, 3 of the last 4 months",
+  weekly: "Week by week: started hearing back, went silent, total", funnel: "Steps from the first survey, each counted on its own",
   keep: "Do they keep hearing from tenants? By month of the first answer (properties)", why_stop: "What changed where tenants stopped answering",
   act_popup: "Asking by app pop-up only, no answers in 30 days: add to survey WhatsApp", act_flood: "More than 10 surveys to one tenant in a day: fix the schedule",
   act_slip: "Tenants used to answer, now silent: call, restart a monthly check-in", act_paid: "Paid plan, 50+ active tenants, never sent: show Reviews",
@@ -153,7 +153,7 @@ const layout = [
 
 **The one number to watch:** active properties hearing from tenants in 3 of the last 4 months. The step before it is "heard from tenants in the last 30 days". Sending is only the first step: a survey nobody answers teaches the owner nothing.
 
-**How to read this page:** each heading is a question. Each card's note (the i next to its title) says what it counts. Words like *slipping*, *pop-up only* and *answered survey* are in the glossary at the bottom. Counts cover the 30 days up to now unless a card says otherwise; months and weeks are IST. The Sales Hub filter at the top changes every card except public reviews. The Level filter changes only the two tables in section 8. Type part of an owner or property name in **Owner or property** to narrow the lists in sections 7 and 8 to them.`, 5),
+**How to read this page:** each heading is a question. Each card's note (the i next to its title) says what it counts. Words like *slipping*, *pop-up only* and *answered survey* are in the glossary at the bottom. Counts cover the 30 days up to now unless a card says otherwise; months and weeks are IST. History is counted among properties active today. The Sales Hub filter at the top changes every card except public reviews. The Level filter changes only the two tables in section 8. Type part of an owner or property name in **Owner or property** to narrow the lists in sections 7 and 8 to them.`, 5),
   H("1. Where are we against the goal?"),
   K("head_power", 6, 3), K("head_power_pct", 6, 3), K("head_heard", 4, 3), K("head_pct", 4, 3), K("head_owners", 4, 3),
   K("chain", 24, 7),
@@ -194,7 +194,7 @@ A fifth list, **owners who opened Reviews but never sent**, cannot be built yet:
 - **Survey:** any survey, feedback or NPS form sent from Reviews, daily one-question sends included.
 - **Answered survey:** one tenant answering one survey, however many questions it had.
 - **Heard from tenants:** at least one answered survey.
-- **Power / hearing from tenants every month:** answers in 3 of the last 4 calendar months, one of them in the last 30 days. **Regular:** last 30 days and 2 of the last 4 months. **Light:** last 30 days only. **Slipping:** last answer 31 to 60 days ago. **Dormant:** answers before, none in 60 days.
+- **Power / hearing from tenants in 3 of the last 4 months:** answers in 3 of the last 4 calendar months, one of them in the last 30 days. Not every month: one month can be missed. **Regular:** last 30 days and 2 of the last 4 months. **Light:** last 30 days only. **Slipping:** last answer 31 to 60 days ago. **Dormant:** answers before, none in 60 days.
 - **Went silent:** had an answer in the 30 days before the week, none in the 30 days up to its end.
 - **WhatsApp / pop-up only:** WhatsApp goes out only for 9 owner accounts on a backend list. Everyone else's tenants see a "Review Required!" pop-up in the tenant app for 2 days.
 - **Daily one-question sends:** surveys with one question on an active daily schedule, mostly rule notices.

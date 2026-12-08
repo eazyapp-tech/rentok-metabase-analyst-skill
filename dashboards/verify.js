@@ -20,7 +20,7 @@ const P=v=>v?[{type:"category",target:["variable",["template-tag","saleshub"]],v
  if(g("weekly")){const a=g("weekly").at(-1)[3],b=g("head_heard")?.[0][0],ok=Math.abs(a-b)<=2;if(!ok)fail++;console.log(ok?"OK ":"BAD","weekly last line within 2 of heard (whole days vs 30x24h)",a,b);}
  if(!only||only.includes("props")){const r=await mb.run(sqlOf("props"),[{type:"category",target:["variable",["template-tag","level"]],value:"1 Power"}]);
   if(r.error){fail++;console.log("ERR props level",r.error.slice(0,300));}else eq(r.rows.length,g("head_power")?.[0][0]??25,"Level filter Power lists the power properties");}
- {const r=await mb.run(sqlOf("owners_lvl"),[{type:"category",target:["variable",["template-tag","owner"]],value:"navkar"}]);if(r.error){fail++;console.log("ERR owner search",r.error.slice(0,300));}else eq(r.rows.length>0&&r.rows.every(x=>/navkar/i.test(x[0])),true,"owner search 'navkar' returns only Navkar ("+r.rows.length+" rows)");}
+ {const r=await mb.run(sqlOf("owners_lvl"),[{type:"category",target:["variable",["template-tag","owner"]],value:"navkar"}]);if(r.error){fail++;console.log("ERR owner search",r.error.slice(0,300));}else eq(r.rows.length>0&&r.rows.some(x=>/navkar/i.test(x[0])),true,"owner search 'navkar' finds Navkar ("+r.rows.length+" rows; it also matches property names)");}
  {const r=await mb.run(sqlOf("act_popup"),[{type:"category",target:["variable",["template-tag","owner"]],value:"navkar"}]);if(r.error){fail++;console.log("ERR owner search act",r.error.slice(0,300));}else console.log("act_popup navkar rows",r.rows.length);}
  if(g("ex_heard"))eq(g("ex_heard").at(-1)[1],g("head_heard")?.[0][0]??67,"exec heard = headline");
  if(g("ex_power"))eq(g("ex_power").at(-1)[1],g("head_power")?.[0][0]??25,"exec every month = power");
