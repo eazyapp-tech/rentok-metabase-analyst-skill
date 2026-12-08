@@ -162,6 +162,8 @@ A check that only compares two cards built on the same assumption proves nothing
 
 - **Metabase times out at 60 seconds.** Put big intermediate sets in `MATERIALIZED` CTEs, and limit joins to the base first.
 - **Tabs.** A dashboard that has tabs must keep one. Sending `tabs: []` gives a 400.
+- **The API returns at most 2,000 rows.** A check that counts a table by fetching it gets 2,000. Wrap the query in `SELECT COUNT(*) FROM (...) z` instead. The page also shows only 2,000 rows, so say on the card that a download gives all of them.
+- **Live data moves during a run.** A check that compares two cards fetched minutes apart can be off by one. Put both sides in one query.
 - **`codex exec` hangs on a closed terminal.** It waits for input. Run it with `< /dev/null`.
 - **Portfolio manager.** It comes from Sales Hub tenant rows in the plans account (`pg_id` `Rt7Oa2L3A4PiHb0NvSh2rQvods93`), linked by `firebase_id` = the owner's property id. Yearly user groups show as "not assigned".
 - **Owner name.** It is the `company_name`, else `owner_name`, else `pg_name` of the owner's first property. Rows group by name, so one owner's accounts sit together. The account count is always shown.
