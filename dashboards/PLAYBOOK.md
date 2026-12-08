@@ -199,6 +199,9 @@ Born 9 Dec 2026: on Reviews, the "Is it growing?" chart passed every number chec
 | 18 | A list that promises one row per owner shows two owners with the same name apart (their biggest property in brackets). | fresh-eyes pass |
 | 19 | Long text cards and long lists get the height they need: nothing a reader needs is cut off, and the action column sits next to the level. | fresh-eyes pass |
 | 20 | Two series on one chart share one axis when they share a unit (graph.y_axis.auto_split false). | fresh-eyes pass |
+| 21 | Two cards that count the same thing use the same rules (daily notices in or out), so their numbers match; a reader who sees 43 of 361 on one card and 28 of 324 on the next stops trusting both. | 263 pass |
+| 22 | A row named as part of another row is counted inside it ("Asked, and answered" is inside "Asked"), so the parts add up to the whole. | 263 pass |
+| 23 | A share shown as a big number carries its % sign on every surface: Metabase adds it with a suffix, the artifact page adds it for cards named "of ...". | 263 page |
 
 Rules 12 to 20 came from the first fresh-eyes pass, 9 Dec 2026: Codex, reading as Srijan, read only 24 of 67 cards on Tasks, KYC and Add-ons without help. Each rule is a class of mistake found on several cards, fixed on every dashboard at once.
 
