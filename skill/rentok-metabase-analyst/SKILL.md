@@ -136,6 +136,8 @@ Live data also contains statuses `15` and `100`; do not invent their meaning wit
 
 ### Dashboard Creation Playbook
 
+For a feature adoption dashboard (is feature X being adopted, who uses it, who to act on), use the `adoption-dashboard` skill instead; its method and scripts are in `dashboards/` of this repo.
+
 When building a new dashboard for teammates:
 
 1. Identify the audience first: sales head, sales ops, PM, business, or leadership.

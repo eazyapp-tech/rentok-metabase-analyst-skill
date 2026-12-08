@@ -6,13 +6,14 @@ const sqlOf=S.sqlOf;
 const keys=[...new Set(S.layout.filter(x=>x.card).map(x=>x.card))].filter(k=>!only||only.includes(k));
 const VALS=[null,"Any Sales Hub account","Paid plan running today","Not in Sales Hub"];
 const P=v=>v?[{type:"category",target:["variable",["template-tag","saleshub"]],value:v}]:[];
+if(!keys.length){console.log("NO CARDS MATCH",only);process.exit(1);}
 (async()=>{await mb.login();const R={};let fail=0;
  for(const k of keys){const s=sqlOf(k);if(!s){console.log("MISSING SQL",k);fail++;continue;}R[k]={};
   for(const v of VALS){if(v&&!s.includes("{{saleshub}}"))break;const r=await mb.run(s,P(v));R[k][v||"all"]=r;
    if(r.error){fail++;console.log("ERR",k,v||"all",r.error.slice(0,400));}
    else console.log(k,v||"all",r.ms+"ms",r.rows.length+" rows",JSON.stringify(r.rows.slice(0,v?2:6)).slice(0,500));}}
  if(S.checks){const g=(k,v="all")=>R[k]?.[v]?.rows;const eq=(a,b,label)=>{const ok=a!==undefined&&a===b;if(!ok)fail++;console.log(ok?"OK ":"BAD",label,a,b);};
-  if(!only)await S.checks({mb,R,g,eq,sqlOf});console.log(fail?`FAILED ${fail}`:"ALL OK");return;}
+  if(!only)await S.checks({mb,R,g,eq,sqlOf});console.log(fail?`FAILED ${fail}`:only?"QUERY OK, FULL CHECKS SKIPPED":"ALL OK");return;}
  const g0=(k,v="all")=>R[k]?.[v]?.rows;const g=(k,v="all")=>k==="head_heard"&&!R[k]?(g0("ex_heard",v)&&[[g0("ex_heard",v).at(-1)[1]]]):k==="head_power"&&!R[k]?(g0("ex_power",v)&&[[g0("ex_power",v).at(-1)[1]]]):g0(k,v);const eq=(a,b,label)=>{const ok=a!==undefined&&a===b;if(!ok)fail++;console.log(ok?"OK ":"BAD",label,a,b);};
  if(g("head_power")&&g("funnel")){eq(g("head_power")[0][0],g("funnel")[3][2],"power = funnel step 4");eq(g("head_heard")?.[0][0],g("funnel")[2][2],"heard = funnel step 3");}
  if(g("levels_sent")&&g("head_power"))eq(g("levels_sent").find(r=>r[0]==="1 Power")?.[1]??0,g("head_power")[0][0],"power = levels chart");
@@ -24,4 +25,4 @@ const P=v=>v?[{type:"category",target:["variable",["template-tag","saleshub"]],v
  {const r=await mb.run(sqlOf("act_popup"),[{type:"category",target:["variable",["template-tag","owner"]],value:"navkar"}]);if(r.error){fail++;console.log("ERR owner search act",r.error.slice(0,300));}else console.log("act_popup navkar rows",r.rows.length);}
  if(g("ex_heard"))eq(g("ex_heard").at(-1)[1],g("head_heard")?.[0][0]??67,"exec heard = headline");
  if(g("ex_power"))eq(g("ex_power").at(-1)[1],g("head_power")?.[0][0]??25,"exec every month = power");
- console.log(fail?`FAILED ${fail}`:"ALL OK");})();
+ console.log(fail?`FAILED ${fail}`:only?"QUERY OK, FULL CHECKS SKIPPED":"ALL OK");})();

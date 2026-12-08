@@ -3,6 +3,7 @@
 // One run: create or update every card in spec.js, then lay the whole dashboard out as one page (no tabs).
 const path=require("path"),fs=require("fs"),mb=require("./mb.js");const SPEC_DIR=path.resolve(process.argv[2]||"");if(!process.argv[2])throw new Error("usage: node build.js <spec folder>");const S=require(path.join(SPEC_DIR,"spec.js"));
 const B=JSON.parse(fs.readFileSync(path.join(SPEC_DIR,"built.json")));const ids=B.ids;
+const save=()=>fs.writeFileSync(path.join(SPEC_DIR,"built.json"),JSON.stringify({did:S.dashboardId,ids},null,1));
 const DESC_SUFFIX=S.noteSuffix??" Counts only active RentOk properties (card 1480).";
 (async()=>{await mb.login();const H=mb.H;const did=S.dashboardId;
  const cur=(await mb.req(`/api/dashboard/${did}`,"GET",null,H)).json;
@@ -10,7 +11,7 @@ const DESC_SUFFIX=S.noteSuffix??" Counts only active RentOk properties (card 148
  const keys=[...new Set(S.layout.filter(x=>x.card).map(x=>x.card))];
  for(const k of keys){const n=S.NEW[k];const note=(S.NOTE[k]||"")+DESC_SUFFIX;let r;
   if(n){const body={name:n.name,display:n.display,visualization_settings:n.vs,description:note,dataset_query:{database:2,type:"native",native:{query:n.sql,"template-tags":mb.tags(n.sql)}}};
-   r=ids[k]?await mb.req(`/api/card/${ids[k]}`,"PUT",body,H):await mb.req("/api/card","POST",{...body,collection_id:4},H);if(r.status===200)ids[k]=r.json.id;}
+   r=ids[k]?await mb.req(`/api/card/${ids[k]}`,"PUT",body,H):await mb.req("/api/card","POST",{...body,collection_id:S.collectionId??4},H);if(r.status===200){ids[k]=r.json.id;save();}}
   else{if(!ids[k])throw new Error("no card for "+k);const q=S.sqlOf(k);r=await mb.req(`/api/card/${ids[k]}`,"PUT",{description:note,dataset_query:{database:2,type:"native",native:{query:q,"template-tags":mb.tags(q)}}},H);}
   if(r.status!==200)throw new Error(k+" "+r.status+" "+JSON.stringify(r.json||r.text).slice(0,300));console.log(k,ids[k]);}
  const tab=cur.tabs?.[0];const tabId=tab?.id??null;let id=-1,x=0,y=0,rowH=0;const dc=[];
@@ -23,4 +24,5 @@ const DESC_SUFFIX=S.noteSuffix??" Counts only active RentOk properties (card 148
   rowH=Math.max(rowH,it.h);}
  const u=await mb.req(`/api/dashboard/${did}`,"PUT",{tabs:tab?[{id:tab.id,name:S.tabName||tab.name}]:[],dashcards:dc,parameters:[...cur.parameters.filter(p=>!S.EXTRA_PARAMS.some(e=>e.id===p.id)),...S.EXTRA_PARAMS]},H);
  console.log("dashboard",u.status,dc.length,"cards",u.status!==200?String(u.text||JSON.stringify(u.json)).slice(0,600):"");
- fs.writeFileSync(path.join(SPEC_DIR,"built.json"),JSON.stringify({did,ids},null,1));})().catch(e=>{console.error(e.message);process.exit(1)});
+ save();
+ if(u.status!==200)throw new Error("dashboard update failed: cards were changed but the layout and filters were not; fix and run again");})().catch(e=>{console.error(e.message);process.exit(1)});
