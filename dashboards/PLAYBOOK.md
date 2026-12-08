@@ -166,6 +166,7 @@ A check that only compares two cards built on the same assumption proves nothing
 - **Live data moves during a run.** A check that compares two cards fetched minutes apart can be off by one. Put both sides in one query.
 - **`codex exec` hangs on a closed terminal.** It waits for input. Run it with `< /dev/null`.
 - **Portfolio manager.** It comes from Sales Hub tenant rows in the plans account (`pg_id` `Rt7Oa2L3A4PiHb0NvSh2rQvods93`), linked by `firebase_id` = the owner's property id. Yearly user groups show as "not assigned".
+- **`kyc_history` has no index on `tenant_uuid`.** Join it from a `MATERIALIZED` set of the base's tenants, never with `EXISTS` per tenant (that took 45 to 70 seconds in the app's own recap code).
 - **Owner name.** It is the `company_name`, else `owner_name`, else `pg_name` of the owner's first property. Rows group by name, so one owner's accounts sit together. The account count is always shown.
 
 ## Step 4. Review, then hand over

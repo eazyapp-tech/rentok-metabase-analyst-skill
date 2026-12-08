@@ -34,7 +34,7 @@
 |---|---|---|
 | **Headline: properties that verified at least one tenant** | **1,424** | 18% of active properties |
 | Habit: Power | 801 | 10% |
-| Tenant KYC checks that succeeded | 6,673 | 82% of attempts succeed |
+| Tenant KYC checks that succeeded | 6,673 | about 82% of attempts succeed |
 | Tenants who moved in | 21,124 at 3,763 properties | |
 | Of them, verified | 4,667 | **22%** |
 | Properties that verified a new tenant | 1,217 | 32% of properties with a move-in |
