@@ -164,6 +164,7 @@ A check that only compares two cards built on the same assumption proves nothing
 - **Tabs.** A dashboard that has tabs must keep one. Sending `tabs: []` gives a 400.
 - **The API returns at most 2,000 rows.** A check that counts a table by fetching it gets 2,000. Wrap the query in `SELECT COUNT(*) FROM (...) z` instead. The page also shows only 2,000 rows, so say on the card that a download gives all of them.
 - **Live data moves during a run.** A check that compares two cards fetched minutes apart can be off by one. Put both sides in one query.
+- **`verify.js` with card keys skips the reader checks.** `node verify.js specs/x keep` runs only that card's SQL; the reader checks (so far, inside references, order, units) run only on a full run. Run the full check before calling a fix done.
 - **`codex exec` hangs on a closed terminal.** It waits for input. Run it with `< /dev/null`.
 - **Portfolio manager.** It comes from Sales Hub tenant rows in the plans account (`pg_id` `Rt7Oa2L3A4PiHb0NvSh2rQvods93`), linked by `firebase_id` = the owner's property id. Yearly user groups show as "not assigned".
 - **`kyc_history` has no index on `tenant_uuid`.** Join it from a `MATERIALIZED` set of the base's tenants, never with `EXISTS` per tenant (that took 45 to 70 seconds in the app's own recap code).

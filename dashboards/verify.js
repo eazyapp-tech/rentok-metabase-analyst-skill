@@ -12,7 +12,7 @@ const passed=[],SAVED={};const done=(R,fail)=>{if(!only)fail+=reader(R);console.
 // Reader checks (Sanchay, 9 Dec: the numbers were right but a reader could not read the "Is it growing?" chart). Run on what the
 // saved card shows: no two columns or series share a name, every card has a "what this says" note, time runs oldest to newest,
 // charted series are never negative, a chart names its unit, categories run largest first, and a +/- flow table adds up row by row.
-const UNIT=/propert|tenant|owner|account|\brs\b|%|credit|task|row|bill|check|survey|answer|day|week|month|message|complaint|stamp|agreement|level|cycle/i;
+const UNIT=/propert|tenant|owner|account|\brs\b|%|credit|task|row|bill|check|survey|answer|day|week|month|message|complaint|stamp|agreement|level|cycle|score/i;
 const MON={jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11};
 const when=(v)=>{if(typeof v!=="string")return null;if(/^\d{4}-\d{2}-\d{2}/.test(v))return Date.parse(v);let m=v.match(/^([A-Za-z]{3})\w* (\d{4})\b/);if(m&&MON[m[1].toLowerCase()]!==undefined)return Date.UTC(+m[2],MON[m[1].toLowerCase()],1);
  m=v.match(/^(\d{1,2}) ([A-Za-z]{3})/);if(m&&MON[m[2].toLowerCase()]!==undefined)return {d:+m[1],m:MON[m[2].toLowerCase()]};return null;};

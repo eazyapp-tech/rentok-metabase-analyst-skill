@@ -180,7 +180,7 @@ const layout = [
   K("nps", 24, 7),
   K("paid", 24, 5),
   H("7. Who should we act on?"),
-  T(`Four lists, one row per owner account, with the biggest properties named. Each title says the suggested action. **Portfolio manager** comes from Sales Hub; "not assigned" means the owner's Sales Hub account sits in a yearly users group, not with a person, or is not in Sales Hub. Click the column to filter to one manager. An owner can be in more than one list.
+  T(`Four lists, one row per owner account, with the biggest properties named. Each title says the suggested action. **Portfolio manager** comes from Sales Hub; "not assigned" means Sales Hub names no portfolio manager for this owner. Click the column to filter to one manager. An owner can be in more than one list.
 A fifth list, **owners who opened Reviews but never sent**, cannot be built yet: most app opens carry no property id and CleverTap, the app analytics tool, is not in this database.`, 2),
   K("act_popup", 24, 10), K("act_flood", 24, 10), K("act_slip", 24, 10), K("act_paid", 24, 10),
   K("props", 24, 10),
