@@ -20,8 +20,15 @@ const P=v=>v?[{type:"category",target:["variable",["template-tag","saleshub"]],v
  if(g("weekly")){const a=g("weekly").at(-1)[3],b=g("head_heard")?.[0][0],ok=Math.abs(a-b)<=2;if(!ok)fail++;console.log(ok?"OK ":"BAD","weekly last line within 2 of heard (whole days vs 30x24h)",a,b);}
  if(!only||only.includes("props")){const r=await mb.run(sqlOf("props"),[{type:"category",target:["variable",["template-tag","level"]],value:"1 Power"}]);
   if(r.error){fail++;console.log("ERR props level",r.error.slice(0,300));}else eq(r.rows.length,g("head_power")?.[0][0]??25,"Level filter Power lists the power properties");}
- {const r=await mb.run(sqlOf("owners_lvl"),[{type:"category",target:["variable",["template-tag","owner"]],value:"navkar"}]);if(r.error){fail++;console.log("ERR owner search",r.error.slice(0,300));}else eq(r.rows.length>0&&r.rows.some(x=>/navkar/i.test(x[0])),true,"owner search 'navkar' finds Navkar ("+r.rows.length+" rows; it also matches property names)");}
+ {const P_=[{type:"category",target:["variable",["template-tag","owner"]],value:"navkar"}];
+  // owner search matches the owner name or any property name: compare with an independent count of owners that match either way
+  const r=await mb.run(`SELECT (SELECT COUNT(*) FROM (${sqlOf("owners_lvl")}) z), (SELECT COUNT(DISTINCT COALESCE(NULLIF(TRIM(o.company_name),''), NULLIF(TRIM(o.owner_name),''), o.pg_name, o.pg_id)) FROM {{#1480-active-rentok-properties-base}} x JOIN property o ON o.pg_id=x.pg_id AND o.pg_number=1 WHERE COALESCE(NULLIF(TRIM(o.company_name),''), NULLIF(TRIM(o.owner_name),''), o.pg_name, o.pg_id) ILIKE '%navkar%' OR x.pg_name ILIKE '%navkar%')`,P_);
+  if(r.error){fail++;console.log("ERR owner search",r.error.slice(0,300));}else eq(Number(r.rows[0][0]),Number(r.rows[0][1]),"owner search 'navkar' returns every owner matching by owner or property name, and only them");}
  {const r=await mb.run(sqlOf("act_popup"),[{type:"category",target:["variable",["template-tag","owner"]],value:"navkar"}]);if(r.error){fail++;console.log("ERR owner search act",r.error.slice(0,300));}else console.log("act_popup navkar rows",r.rows.length);}
  if(g("ex_heard"))eq(g("ex_heard").at(-1)[1],g("head_heard")?.[0][0]??67,"exec heard = headline");
- if(g("ex_power"))eq(g("ex_power").at(-1)[1],g("head_power")?.[0][0]??25,"exec every month = power");
+ if(g("ex_power"))eq(g("ex_power").at(-1)[1],g("head_power")?.[0][0]??25,"exec 3 of the last 4 months = power");
+ // Codex 8 Dec: notice split, lever never blank, table lists every active property (checked in one query, live rows move)
+ for(const [w,o] of [["ex_heard_all","head_heard"],["ex_power_all","head_power"]]) if(g(w)&&g(o)){const a=Number(g(w).at(-1).at(-1)),b=Number(g(o)[0][0]);eq(a>=b,true,`${w} ${a} >= ${o} ${b} (with notices >= without)`);}
+ if(R.ex_lever)for(const v of Object.keys(R.ex_lever))eq(!!R.ex_lever[v]?.rows?.[0]?.[0],true,`lever sentence not blank (${v})`);
+ if(sqlOf("props")){const r=await mb.run(`SELECT (SELECT COUNT(*) FROM {{#1480-active-rentok-properties-base}} x), (SELECT COUNT(*) FROM (${sqlOf("props")}) z)`);eq(Number(r.rows?.[0][1]),Number(r.rows?.[0][0]),"property table rows = card 1480 active properties");}
  console.log(fail?`FAILED ${fail}`:"ALL OK");})();

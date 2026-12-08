@@ -1,4 +1,6 @@
-# KYC dashboard: the feature card (draft for Sanchay's nod)
+# KYC dashboard: the feature card
+
+Headline chosen by Sanchay, 8 Dec 2026: properties that verified a tenant. His goal, 8 Dec: "all the property and all the tenants should be KYC-verified as much as possible. That is our biggest source of revenue". So the goal has two parts: every active property, and every active tenant.
 
 8 Dec 2026. Read only. Base: card 1480, 7,855 active properties. Released code (`origin/master`) and production data. Queries: `baseline/q*.js` (run with `node baseline/q6.js` from this folder).
 
@@ -26,7 +28,7 @@
 | Variants | Aadhaar OTP, Aadhaar through DigiLocker, photo checks of PAN, licence, voter ID, passport |
 | Money | Credit sales, and keeping owners (verified tenants are a safety promise) |
 | Harms | Owners running out of credits; failed checks |
-| Target | Your call (my suggestion below) |
+| Goal | All 7,855 active properties verify tenants, and all active tenants are verified |
 
 ## The numbers today (last 30 days)
 
@@ -34,6 +36,7 @@
 |---|---|---|
 | **Headline: properties that verified at least one tenant** | **1,424** | 18% of active properties |
 | Habit: Power | 801 | 10% |
+| **Second headline: active tenants verified** | **55,014 of 217,542** | **25%** (54,053 by eKYC, 961 by hand) |
 | Tenant KYC checks that succeeded | 6,673 | about 82% of attempts succeed |
 | Tenants who moved in | 21,124 at 3,763 properties | |
 | Of them, verified | 4,667 | **22%** |
@@ -59,13 +62,33 @@
 4. Verified a tenant who moved in (30 days): 1,217.
 5. Habit, Power: 801.
 
-## Who to act on (top 15 owners each, with portfolio manager)
+## Who to act on (ranked by unverified tenants, the most revenue first; grouped by owner, with portfolio manager)
 
 1. **On, never verified, and tenants moving in.** 3,041 properties; 1,924 of them had move-ins in the last 90 days. Action: show the owner how tenants verify, check credits.
 2. **Credits run out.** 820 of 2,443 active owner accounts have 0 credits or fewer left (129 below zero). Action: top up or sell a pack.
 3. **Used to verify, stopped** (Slipping and Dormant, 2,896). Action: call, check credits and the setting.
 4. **Tenants moving in, under a quarter verified.** Action: remind the manager to verify at move-in.
 5. **Switched off** (494). Action: ask why, show the safety case.
+
+
+## Revenue (counts first)
+
+Each Aadhaar check uses one KYC Credit, Rs 99 a credit.
+
+| What | Number | At Rs 99 |
+|---|---|---|
+| Credits used, last full month (Nov 2026), active owners | 5,988 | Rs 5.9 lakh of value |
+| Credits used per month, 2026 | 4,355 (Feb) to 12,097 (Aug), falling since: 9,255 Sep, 6,836 Oct, 5,988 Nov | |
+| Credits ever given to active owners | 204,279 | |
+| of them bought in the app (cash recorded) | 2,751 | Rs 3.65 lakh received |
+| of them free with a new property (5 each) | 11,385 | |
+| of them added by the RentOk team, no amount recorded | 190,143 | free or paid outside the app: **not known** |
+| Tenants who moved in last 30 days and are not verified | 16,457 | Rs 16.3 lakh left on the table |
+| Owners at 0 credits who had move-ins in 30 days (blocked) | 615 owner accounts, 10,928 unverified move-ins | Rs 10.8 lakh blocked |
+
+The open question for Sanchay: are the 190,143 credits the RentOk team adds by hand bundled into paid plans, or free? Until then the page shows them apart, as "added by the RentOk team".
+
+Not in this dashboard: online stamping and police verification (sold with eKYC in the owner store), KYC per party on agreements, staff KYC.
 
 ## Money (read only)
 

@@ -110,7 +110,7 @@ const NEW = {
     sql: `WITH ${BASE}, ${TI}, pm_ AS (SELECT DISTINCT property_id, date_trunc('month', submitted_at AT TIME ZONE 'Asia/Kolkata') mm FROM ti WHERE submitted_at IS NOT NULL),
  fst AS (SELECT property_id, MIN(mm) f FROM pm_ GROUP BY 1)
  SELECT to_char(fst.f,'Mon YYYY') AS "First task submitted", COUNT(*) AS "Properties",
-  COUNT(*) FILTER (WHERE EXISTS (SELECT 1 FROM pm_ x WHERE x.property_id=fst.property_id AND x.mm=fst.f + interval '1 month')) AS "Still submitting next month",
+  CASE WHEN fst.f + interval '1 month' < ${M0} THEN (COUNT(*) FILTER (WHERE EXISTS (SELECT 1 FROM pm_ x WHERE x.property_id=fst.property_id AND x.mm=fst.f + interval '1 month')))::text ELSE 'not measurable yet' END AS "Still submitting next month",
   CASE WHEN fst.f + interval '1 month' < ${M0} THEN ${pct("COUNT(*) FILTER (WHERE EXISTS (SELECT 1 FROM pm_ x WHERE x.property_id=fst.property_id AND x.mm=fst.f + interval '1 month'))", "COUNT(*)")}::text || '%' ELSE 'not measurable yet' END AS "% still submitting next month",
   COUNT(*) FILTER (WHERE EXISTS (SELECT 1 FROM pm_ x WHERE x.property_id=fst.property_id AND x.mm=${M0})) AS "Submitting this month"
  FROM fst WHERE fst.f >= '2025-06-01' GROUP BY fst.f ORDER BY fst.f` },
@@ -242,8 +242,11 @@ module.exports = {
       const done = g("ex_done", v)?.at(-1)[1], power = g("ex_power", v)?.at(-1)[1], ch = g("chain", v);
       eq(done, ch?.[4][2], `${v}: headline = chain step 4`); eq(power, ch?.[5][2], `${v}: 3 of 4 months = chain Power`);
       eq(power, n(v, "1 Power"), `${v}: 3 of 4 months = levels Power`); eq(done, n(v, "1 Power") + n(v, "2 Regular") + n(v, "3 Light"), `${v}: headline = Power + Regular + Light`);
-      eq(g("ex_tasks", v)?.at(-1)[1] >= 0, true, `${v}: tasks submitted is a number`);
+      
     }
+    // independent count straight from task_instance, not through the page's own CTEs; live rows can move by a few during a run
+    const ind = await mb.run(`SELECT COUNT(*) FROM task_instance i JOIN task_schedule s ON s.id=i.schedule_id WHERE i.submitted_at>now()-interval '30 days' AND s.property_id IN (SELECT x.property_id FROM {{#1480-active-rentok-properties-base}} x)`);
+    const tv = g("ex_tasks")?.at(-1)[1], iv = Number(ind.rows?.[0][0]); eq(Math.abs(tv - iv) <= 3, true, `tasks submitted ${tv} = independent count ${iv} (within 3)`);
     for (const k of ["ex_done", "ex_power"]) eq(g(k, SH[0]).at(-1)[1] + g(k, SH[2]).at(-1)[1], g(k).at(-1)[1], `${k}: in + not in Sales Hub = all`);
     const P = (tag, value) => [{ type: "category", target: ["variable", ["template-tag", tag]], value }];
     const pw = await mb.run(sqlOf("props"), P("level", "1 Power")); eq(pw.rows?.length, g("ex_power").at(-1)[1], "Level filter Power lists the power properties");
