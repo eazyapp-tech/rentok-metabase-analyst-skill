@@ -14,7 +14,7 @@ const passed=[],SAVED={};const done=(R,fail)=>{if(!only)fail+=reader(R);console.
 // charted series are never negative, a chart names its unit, categories run largest first, and a +/- flow table adds up row by row.
 const UNIT=/propert|tenant|owner|account|\brs\b|%|credit|task|row|bill|check|survey|answer|day|week|month|message|complaint|stamp|agreement|level|cycle/i;
 const MON={jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11};
-const when=(v)=>{if(typeof v!=="string")return null;if(/^\d{4}-\d{2}-\d{2}/.test(v))return Date.parse(v);let m=v.match(/^([A-Za-z]{3})\w* (\d{4})$/);if(m&&MON[m[1].toLowerCase()]!==undefined)return Date.UTC(+m[2],MON[m[1].toLowerCase()],1);
+const when=(v)=>{if(typeof v!=="string")return null;if(/^\d{4}-\d{2}-\d{2}/.test(v))return Date.parse(v);let m=v.match(/^([A-Za-z]{3})\w* (\d{4})\b/);if(m&&MON[m[1].toLowerCase()]!==undefined)return Date.UTC(+m[2],MON[m[1].toLowerCase()],1);
  m=v.match(/^(\d{1,2}) ([A-Za-z]{3})/);if(m&&MON[m[2].toLowerCase()]!==undefined)return {d:+m[1],m:MON[m[2].toLowerCase()]};return null;};
 function reader(R){let bad=0;const say=(ok,label,why)=>{if(ok)passed.push(label);else bad++;console.log(ok?"OK ":"BAD","reader:",label,ok?"":why);};
  for(const k of keys){const r=R[k]?.all;if(!r||r.error)continue;const sv=SAVED[k]||{},vs=sv.visualization_settings||S.NEW?.[k]?.vs||{},disp=sv.display||S.NEW?.[k]?.display||"table";
@@ -25,6 +25,14 @@ function reader(R){let bad=0;const say=(ok,label,why)=>{if(ok)passed.push(label)
   if(/week|month|day|date|joined|heard from tenants in/i.test(x)&&xs.length>1){const t=xs.map(when);if(t.every(v=>v!==null)){let ok=true,yr=0,prev=null;
     for(const v of t){let n=typeof v==="number"?v:null;if(n===null){if(prev&&v.m<prev.m)yr++;n=Date.UTC(2000+yr,v.m,v.d);prev=v;}if(ok&&t._last!==undefined&&n<t._last)ok=false;t._last=n;}
     say(ok,`${k}: ${x} runs oldest to newest`,JSON.stringify(xs.slice(0,6)));}}
+  // a period still running is marked "so far", never shown beside full ones as if it were complete (fresh-eyes pass, 9 Dec)
+  if(/week|month/i.test(x)&&xs.length>1){const l=xs.at(-1),nw=new Date(Date.now()+5.5*3600e3),mo=nw.toLocaleString("en",{month:"short",timeZone:"UTC"})+" "+nw.getUTCFullYear(),
+    wk=new Date(Date.UTC(nw.getUTCFullYear(),nw.getUTCMonth(),nw.getUTCDate()-((nw.getUTCDay()+6)%7))).toISOString().slice(0,10);
+   const cur=typeof l==="string"&&(l.startsWith(mo)||l.startsWith(wk)||(/week/i.test(x)&&/^\d{1,2} [A-Za-z]{3}/.test(l)&&when(l)?.d===+wk.slice(8)&&when(l)?.m===+wk.slice(5,7)-1));
+   say(!cur||/so far/i.test(l),`${k}: the period still running is marked "so far"`,l);}
+  // no inside words a reader cannot decode: card numbers, table ids, issue numbers, section numbers, people's names as proof
+  {const txt=[S.NOTE?.[k],S.TITLE?.[k],...cols,...r.rows.slice(0,50).flat().filter(v=>typeof v==="string")].join(" | "),hit=txt.match(/card \d{3,}|pg_id|backend issue|section \d|Sanchay/i);
+   say(!hit,`${k}: no inside references`,hit?.[0]);}
   const chart=!["table","scalar","smartscalar","object"].includes(disp);
   if(chart){const ms=met.length?met:cols.slice(1).filter(c=>r.rows.some(z=>typeof z[cols.indexOf(c)]==="number"));
    {const bar=c=>vs["stackable.stack_type"]||["bar","row"].includes(disp)||(disp==="combo"&&(vs.series_settings?.[c]?.display||"bar")==="bar");const neg=ms.filter(c=>bar(c)&&r.rows.some(z=>Number(z[cols.indexOf(c)])<0));say(!neg.length,`${k}: no negative bars or stacks`,neg.join(", "));}
@@ -34,6 +42,7 @@ function reader(R){let bad=0;const say=(ok,label,why)=>{if(ok)passed.push(label)
   if(st>=0&&en>=0){const pl=cols.map((c,i)=>c.startsWith("+")?i:-1).filter(i=>i>=0),mi=cols.map((c,i)=>c.startsWith("-")?i:-1).filter(i=>i>=0);let off=[];
    r.rows.forEach((z,i)=>{const sum=z[st]+pl.reduce((a,j)=>a+z[j],0)-mi.reduce((a,j)=>a+z[j],0);if(sum!==z[en]||(i&&r.rows[i-1][en]!==z[st]))off.push(z[0]);});
    say(!off.length,`${k}: every row adds up (start + in - out = end) and starts where the last ended`,off.join(", "));}}
+ {const hits=S.layout.filter(x=>x.text).map(x=>x.text.match(/card \d{3,}|pg_id|backend issue|section \d|Sanchay/i)?.[0]).filter(Boolean);say(!hits.length,"page text: no inside references",hits.join(", "));}
  return bad;}
 (async()=>{await mb.login();const R={};let fail=0;
  for(const k of keys){const s=sqlOf(k);if(!s){console.log("MISSING SQL",k);fail++;continue;}R[k]={};

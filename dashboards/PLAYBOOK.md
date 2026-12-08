@@ -189,6 +189,17 @@ Born 9 Dec 2026: on Reviews, the "Is it growing?" chart passed every number chec
 | 9 | Empty or zero rows are explained in the note. | fresh-eyes pass |
 | 10 | Totals add up, and the figure that adds up is on the card. A flow table: start + in - out = end on every row, and each row starts where the last one ended. | verify.js |
 | 11 | No card repeats another. A chart and the table of its numbers may sit together; nothing else is shown twice. | fresh-eyes pass |
+| 12 | A month or week still running is marked "so far" in its label, never shown beside full ones as if complete. | verify.js |
+| 13 | No inside references a reader cannot decode: card numbers, table ids (pg_id), issue numbers alone, "section N", a person's name as proof. Name the heading, or say what the fix is. | verify.js |
+| 14 | Every level name is defined on the card that shows it: a "What it means" column, or the note. Levels with no properties still show, at 0. | fresh-eyes pass |
+| 15 | One unit per column. A column never holds properties in one row and owner accounts in the next; split it, or put the unit in its own column. | fresh-eyes pass |
+| 16 | The title promises only what the card shows (a "move-in and move-out" title over move-in rows fails). | fresh-eyes pass |
+| 17 | Raw stored values (aadhaar_otp_digi, pan_ocr) are mapped to plain words. | fresh-eyes pass |
+| 18 | A list that promises one row per owner shows two owners with the same name apart (their biggest property in brackets). | fresh-eyes pass |
+| 19 | Long text cards and long lists get the height they need: nothing a reader needs is cut off, and the action column sits next to the level. | fresh-eyes pass |
+| 20 | Two series on one chart share one axis when they share a unit (graph.y_axis.auto_split false). | fresh-eyes pass |
+
+Rules 12 to 20 came from the first fresh-eyes pass, 9 Dec 2026: Codex, reading as Srijan, read only 24 of 67 cards on Tasks, KYC and Add-ons without help. Each rule is a class of mistake found on several cards, fixed on every dashboard at once.
 
 **The fresh-eyes pass.** Screenshot every card. Give the screenshots, without the spec, to a different model (Codex) acting as Srijan, the CEO: one sentence per card on what it tells him and what he would do. A card he misreads or cannot explain fails and gets fixed, then the pass runs again on the fixed cards. Script: `review/fresh_eyes.py`.
 

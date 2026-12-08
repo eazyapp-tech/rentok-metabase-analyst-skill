@@ -53,7 +53,7 @@ const NEW = {
     sql: `WITH ${BASE}, ${DAYS},
  w AS (SELECT gs::date ws, LEAST(gs::date+7, ${NOW}::date+1) we FROM generate_series(date_trunc('week', ${NOW}) - interval '15 weeks', date_trunc('week', ${NOW}), interval '1 week') gs),
  s AS (SELECT w.ws, d.property_id, BOOL_OR(d.d >= w.ws-30 AND d.d < w.ws) at_start, BOOL_OR(d.d >= w.we-30 AND d.d < w.we) at_end FROM w JOIN d ON d.d >= w.ws-30 AND d.d < w.we GROUP BY 1,2)
- SELECT to_char(w.ws,'DD Mon') AS "Week starting",
+ SELECT to_char(w.ws,'DD Mon') || CASE WHEN w.ws=date_trunc('week', ${NOW}) THEN ' (so far)' ELSE '' END AS "Week starting",
   COUNT(s.property_id) FILTER (WHERE s.at_start) AS "Hearing from tenants (start of week)",
   COUNT(s.property_id) FILTER (WHERE s.at_end AND NOT s.at_start AND fst.f >= w.ws AND fst.f < w.we) AS "+ Heard for the first time",
   COUNT(s.property_id) FILTER (WHERE s.at_end AND NOT s.at_start AND fst.f < w.ws) AS "+ Came back",
@@ -101,9 +101,9 @@ const NOTE = {
   head_power_pct: "The one number to watch, as a share of all active properties. Goal: 100%.",
   head_heard: "Active properties where at least one tenant answered any survey, feedback or NPS question in the last 30 days. The step before the one number to watch.",
   head_pct: "Properties that heard from tenants in the last 30 days, out of all active properties.",
-  head_owners: "Owner accounts (one pg_id) with at least one property that heard from tenants in the last 30 days.",
-  chain: "Each step with properties and owner accounts, and the share of all active ones. Steps 1 and 5 cannot be counted yet (section 10).",
-  weekly: "Properties with at least one tenant answer in the 30 days up to each week's end. Last 16 weeks, IST; the current week is not finished. It counts whole days, so the last point can differ by one or two from the 30-day headline.",
+  head_owners: "Owner accounts (one owner's sign-up, all their properties) with at least one property that heard from tenants in the last 30 days.",
+  chain: "Each step with properties and owner accounts, and the share of all active ones. Steps 1 and 5 cannot be counted yet: the app does not record them.",
+  weekly: "Properties with at least one tenant answer in the 30 days up to each week's end. Last 16 weeks, IST, weeks starting Monday; the last week is not finished, marked so far. It counts whole days, so the last point can differ by one or two from the 30-day headline.",
   weekly_tbl: "How each week's number moved, in time order. Start of week, plus properties whose tenants answered for the first time ever, plus properties that came back after a quiet spell, minus properties that went silent (an answer in the 30 days before the week, none in the 30 days up to its end), equals end of week. Every row adds up, and each week starts where the last one ended.",
   trend: "Calendar months, IST. Properties that sent at least one survey, and properties where at least one tenant answered.",
   funnel: "Starts at the first send, because 9 in 10 active properties never sent one (number on the right). Each step is counted on its own, not as a funnel: a property can hear back in the last 30 days from a survey it sent earlier, so a later step is not always inside the one before.",
@@ -115,18 +115,18 @@ const NOTE = {
   why_stop: "Only slipping and dormant properties. Read from send history and automatic-send settings; the product does not ask owners why they stopped.",
   reach: "Share of tenants asked in the last 30 days who answered. WhatsApp goes out only for 9 owner accounts hard-coded in the backend; everyone else's tenants only see a 2-day pop-up in the tenant app.",
   reach_tbl: "The numbers behind the chart. Answered surveys = one per tenant per survey.",
-  daily: "Daily one-question sends: surveys with one question on an active daily schedule, mostly rule notices. They count as asked (Sanchay, 8 Dec) but are shown apart.",
+  daily: "Daily one-question sends: surveys with one question on an active daily schedule, mostly rule notices. They count as asked but are shown apart.",
   guard_pct: "Tenant-days in the last 30 days where one tenant got more than 10 surveys. Flooding is not adoption.",
   guard: "Surveys one tenant got in one day, last 30 days.",
   coverage: "Bars: properties asking and hearing back each month. Line: for the middle property that heard back, the share of its active tenants who answered.",
   nps: "NPS = % of 9 to 10 answers minus % of 0 to 6 answers, NPS questions only. Each month shows how many answers it rests on: a month with a handful of answers swings widely.",
   paid: "Owner accounts by what Reviews did for them, against the share on a paid plan. A hint, not proof.",
   act_popup: "Owners whose tenants only get the app pop-up, who sent in the last 30 days and got no answers. Suggested action: add them to survey WhatsApp (today a list in the backend). Top 15 owners by active tenants.",
-  act_flood: "Owners with at least one tenant who got more than 10 surveys in one day in the last 30 days. Suggested action: fix the schedule (repeat daily sends, backend issue 8725). Top 15 owners.",
+  act_flood: "Owners with at least one tenant who got more than 10 surveys in one day in the last 30 days. Suggested action: fix the schedule; daily sends repeat, and an engineering fix is filed. Top 15 owners.",
   act_slip: "Owners with properties whose tenants used to answer and have been silent 31 days or more. Suggested action: call and restart a monthly check-in survey. Top 15 owners.",
   act_paid: "Owners on a paid plan with 50 or more active tenants, who have never sent a survey. Suggested action: show them Reviews and set up a monthly check-in. Top 15 owners.",
   props: "Every active property that ever sent a survey, for looking one up.",
-  other: "Ratings tenants give outside surveys. Not counted in the levels or the headline (Sanchay, 8 Dec).",
+  other: "Ratings tenants give outside surveys. Not counted in the levels or the headline.",
   public_reviews: "Every public tenant review ever saved. Public reviews are not built as a flow yet.",
 };
 
@@ -154,11 +154,11 @@ const K = (card, w, h) => ({ card, w, h });
 const layout = [
   T(`# Reviews: are owners hearing how their tenants feel?
 
-**The goal (Sanchay, 8 Dec 2026):** every active property hears from its tenants, every month. Active = Rs 100 or more collected in the last 90 days.
+**The goal:** every active property hears from its tenants, every month. Active = Rs 100 or more collected in the last 90 days.
 
 **The one number to watch:** active properties hearing from tenants in 3 of the last 4 months. The step before it is "heard from tenants in the last 30 days". Sending is only the first step: a survey nobody answers teaches the owner nothing.
 
-**How to read this page:** each heading is a question. Each card's note (the i next to its title) says what it counts. Words like *slipping*, *pop-up only* and *answered survey* are in the glossary at the bottom. Counts cover the 30 days up to now unless a card says otherwise; months and weeks are IST. **Daily notices are left out** of the headline, the levels and the steps (Sanchay, 8 Dec 2026); the count with them is shown small under the top numbers. History is counted among properties active today. The Sales Hub filter at the top changes every card except public reviews. The Level filter changes only the two tables in section 8. Type part of an owner or property name in **Owner or property** to narrow the lists in sections 7 and 8 to them.`, 5),
+**How to read this page:** each heading is a question. Each card's note (the i next to its title) says what it counts. Words like *slipping*, *pop-up only* and *answered survey* are in the glossary at the bottom. Counts cover the 30 days up to now unless a card says otherwise; months and weeks are IST. **Daily notices are left out** of the headline, the levels and the steps; the count with them is shown small under the top numbers. History is counted among properties active today. The Sales Hub filter at the top changes every card except public reviews. The Level filter changes only the two tables under *Which properties and owners*. Type part of an owner or property name in **Owner or property** to narrow the lists under *Who should we act on* and *Which properties and owners* to them.`, 5),
   H("1. Where are we against the goal?"),
   K("head_power", 6, 3), K("head_power_pct", 6, 3), K("head_heard", 4, 3), K("head_pct", 4, 3), K("head_owners", 4, 3),
   K("chain", 24, 7),
@@ -181,7 +181,7 @@ const layout = [
   K("paid", 24, 5),
   H("7. Who should we act on?"),
   T(`Four lists, one row per owner account, with the biggest properties named. Each title says the suggested action. **Portfolio manager** comes from Sales Hub; "not assigned" means the owner's Sales Hub account sits in a yearly users group, not with a person, or is not in Sales Hub. Click the column to filter to one manager. An owner can be in more than one list.
-A fifth list, **owners who opened Reviews but never sent**, cannot be built yet: most app opens carry no property id and CleverTap data is not in this database (section 10).`, 2),
+A fifth list, **owners who opened Reviews but never sent**, cannot be built yet: most app opens carry no property id and CleverTap, the app analytics tool, is not in this database.`, 2),
   K("act_popup", 24, 10), K("act_flood", 24, 10), K("act_slip", 24, 10), K("act_paid", 24, 10),
   K("props", 24, 10),
   H("8. Other tenant ratings (not counted in the levels)"),
@@ -190,14 +190,14 @@ A fifth list, **owners who opened Reviews but never sent**, cannot be built yet:
   T(`- **Found it, per owner:** 76% of Reviews opens in the app carry no property id, and CleverTap data is not in this database. CleverTap totals, 9 Sep to 7 Dec: 1,913 people opened Reviews 5,624 times. Fix: rentokmanagerflutter 574.
 - **Read it:** no app event when an owner opens Responses or results. Fix: rentokmanagerflutter 574.
 - **Channel per answer:** answers do not record WhatsApp or pop-up, and link opens are not recorded. Fix: rentok-backend 8724.
-- **Notice or feedback:** the product has no survey type; "daily one-question" is the closest stand-in. Fix: the rentok-backend template type issue.
+- **Notice or feedback:** the product has no survey type; "daily one-question" is the closest stand-in. An engineering fix is filed.
 - **Repeat sends:** daily schedules send the same survey up to 5 times a day. Fix: rentok-backend 8725.
-- **Why owners stop:** the product does not ask; section 4 reads it from what changed. Needs a product decision.`, 5),
+- **Why owners stop:** the product does not ask; the card on why owners stop reads it from what changed. Needs a product decision.`, 5),
   H("Words on this page"),
-  T(`- **Active property:** Rs 100 or more collected in the last 90 days, from card 1480. Test, deleted and locked properties and RentOk's own plans account are left out.
-- **Owner account:** one pg_id. An owner account takes the best level of any of its properties.
+  T(`- **Active property:** Rs 100 or more collected in the last 90 days, from RentOk's list of active properties. Test, deleted and locked properties and RentOk's own plans account are left out.
+- **Owner account:** one owner's RentOk sign-up, holding all their properties. An owner account takes the best level of any of its properties.
 - **Survey:** any survey, feedback or NPS form sent from Reviews.
-- **Daily notice:** a survey with one question on a daily schedule that is switched on today, mostly rule notices. Left out of the headline, the levels and the steps (Sanchay, 8 Dec 2026); the count with them is shown beside. This stand-in rule goes once surveys get a real type (backend issue 8729).
+- **Daily notice:** a survey with one question on a daily schedule that is switched on today, mostly rule notices. Left out of the headline, the levels and the steps; the count with them is shown beside. This stand-in rule goes once surveys get a real type (an engineering fix is filed).
 - **Answered survey:** one tenant answering one survey, however many questions it had.
 - **Heard from tenants:** at least one answered survey.
 - **Power / hearing from tenants in 3 of the last 4 months:** answers in 3 of the last 4 calendar months, one of them in the last 30 days. Not every month: one month can be missed. **Regular:** last 30 days and 2 of the last 4 months. **Light:** last 30 days only. **Slipping:** last answer 31 to 60 days ago. **Dormant:** answers before, none in 60 days.

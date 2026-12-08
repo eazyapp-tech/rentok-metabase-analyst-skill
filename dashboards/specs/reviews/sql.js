@@ -37,12 +37,12 @@ head_asked:`WITH ${FACTS} SELECT COUNT(*) FILTER (WHERE sends30>0) AS "Propertie
 head_owners:`WITH ${FACTS} SELECT COUNT(DISTINCT pg_id) FILTER (WHERE last_ans>=now()-interval '30 days') AS "Owner accounts that heard from tenants" FROM f`,
 chain:`WITH ${FACTS}, t AS (SELECT COUNT(*) np, COUNT(DISTINCT pg_id) no FROM f),
  st(ord, step, what, cond) AS (VALUES
-  (1,'1 Found it','Owner opened Reviews in the app. From CleverTap, not in this database: see section 10.',NULL::text),
+  (1,'1 Found it','Owner opened Reviews in the app. Recorded in CleverTap, the app analytics tool, not in this database',NULL::text),
   (2,'2 Asked','Sent at least one survey to tenants in the last 30 days (daily notices left out)','asked'),
   (3,'3a Reached by WhatsApp','Asked, and the owner is on the WhatsApp list, so tenants got a WhatsApp message','wa'),
   (4,'3b Reached by app pop-up only','Asked, but tenants only got the 2-day pop-up in the tenant app','popup'),
   (5,'4 Heard back (headline)','At least one tenant answered in the last 30 days','heard'),
-  (6,'5 Read it','Owner opened the answers. No app event exists yet (issue rentokmanagerflutter 574)',NULL),
+  (6,'5 Read it','Owner opened the answers. The app does not record this yet',NULL),
   (7,'6 Came back (Power)','Answers in 3 of the last 4 months, including the last 30 days','power'),
   (8,'7 Paid off: NPS','At least one NPS answer in the last 30 days','nps'))
  SELECT st.step AS "Step", st.what AS "What is counted",
@@ -56,7 +56,7 @@ chain:`WITH ${FACTS}, t AS (SELECT COUNT(*) np, COUNT(DISTINCT pg_id) no FROM f)
 trend:`WITH ${BASE},
  s AS (SELECT date_trunc('month', c.created_at AT TIME ZONE 'Asia/Kolkata') mm, COUNT(DISTINCT c.property_id) p FROM property_review_campaigns c JOIN base b ON b.property_id=c.property_id WHERE c.created_at>='2026-01-01' GROUP BY 1),
  a AS (SELECT date_trunc('month', r.created_at AT TIME ZONE 'Asia/Kolkata') mm, COUNT(DISTINCT r.property_id) p, COUNT(DISTINCT (r.tenant_id, r.property_review_campaigns_id)) subs FROM property_review_campaign_results r JOIN base b ON b.property_id=r.property_id WHERE r.created_at>='2026-01-01' GROUP BY 1)
- SELECT to_char(s.mm,'Mon YYYY') AS "Month", s.p AS "Properties that sent", COALESCE(a.p,0) AS "Properties that heard back", COALESCE(a.subs,0) AS "Answered surveys" FROM s LEFT JOIN a ON a.mm=s.mm ORDER BY s.mm`,
+ SELECT to_char(s.mm,'Mon YYYY') || CASE WHEN s.mm=${M0} THEN ' (so far)' ELSE '' END AS "Month", s.p AS "Properties that sent", COALESCE(a.p,0) AS "Properties that heard back", COALESCE(a.subs,0) AS "Answered surveys" FROM s LEFT JOIN a ON a.mm=s.mm ORDER BY s.mm`,
 levels:`WITH ${FACTS} SELECT lvl AS "Level", COUNT(*) AS "Properties", ${pct("COUNT(*)","SUM(COUNT(*)) OVER ()")} AS "% of active properties", COUNT(DISTINCT pg_id) AS "Owner accounts" FROM f GROUP BY 1 ORDER BY 1`,
  levels_sent:`WITH ${FACTS} SELECT lvl AS "Level", COUNT(*) AS "Properties" FROM f WHERE lvl <> '7 Never sent' GROUP BY 1 ORDER BY 1`,
  owner_levels_sent:`WITH ${FACTS}, o AS (SELECT pg_id, MIN(lvl) best FROM f GROUP BY 1) SELECT best AS "Level", COUNT(*) AS "Owner accounts" FROM o WHERE best <> '7 Never sent' GROUP BY 1 ORDER BY 1`,
@@ -96,11 +96,11 @@ guard_pct:`WITH ${BASE},
 coverage:`WITH ${BASE}, act AS (SELECT t.property_id, COUNT(*) active FROM tenant t JOIN base b ON b.property_id=t.property_id WHERE t.status=1 GROUP BY 1),
  m AS (SELECT date_trunc('month', c.created_at AT TIME ZONE 'Asia/Kolkata') mm, c.property_id, COUNT(DISTINCT c.tenant_id) asked FROM property_review_campaigns c JOIN base b ON b.property_id=c.property_id WHERE c.created_at>='2026-06-01' GROUP BY 1,2),
  r AS (SELECT date_trunc('month', r.created_at AT TIME ZONE 'Asia/Kolkata') mm, r.property_id, COUNT(DISTINCT r.tenant_id) answered FROM property_review_campaign_results r JOIN base b ON b.property_id=r.property_id JOIN tenant tt ON tt.id=r.tenant_id AND tt.status=1 AND tt.property_id=r.property_id WHERE r.created_at>='2026-06-01' GROUP BY 1,2)
- SELECT to_char(m.mm,'Mon YYYY') AS "Month", COUNT(*) AS "Properties that asked",
+ SELECT to_char(m.mm,'Mon YYYY') || CASE WHEN m.mm=${M0} THEN ' (so far)' ELSE '' END AS "Month", COUNT(*) AS "Properties that asked",
   COUNT(r.property_id) AS "Properties that heard back", ROUND((PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY 100.0*r.answered/act.active) FILTER (WHERE r.property_id IS NOT NULL))::numeric,1) AS "Typical % of active tenants answering (where any answered)"
  FROM m JOIN act ON act.property_id=m.property_id LEFT JOIN r ON r.mm=m.mm AND r.property_id=m.property_id GROUP BY m.mm ORDER BY m.mm`,
 nps:`WITH ${BASE}, n AS (SELECT date_trunc('month', ans.created_at AT TIME ZONE 'Asia/Kolkata') mm, ans.answer_value v, ans.property_id, ans.tenant_id FROM property_review_campaign_result_answers ans JOIN property_review_campaign_results r ON r.id=ans.property_review_campaign_results_id JOIN property_templates_questions_metadata q ON q.id=r.property_templates_questions_metadata_id JOIN base b ON b.property_id=ans.property_id WHERE q.type=2 AND ans.answer_value ~ '^[0-9]+$' AND ans.created_at>='2026-01-01')
- SELECT to_char(mm,'Mon YYYY') || ' (' || COUNT(*) || ' answers)' AS "Month", COUNT(*) AS "NPS answers", COUNT(DISTINCT property_id) AS "Properties", COUNT(*) FILTER (WHERE v::int>=9) AS "Promoters (9-10)", COUNT(*) FILTER (WHERE v::int<=6) AS "Detractors (0-6)",
+ SELECT to_char(mm,'Mon YYYY') || CASE WHEN mm=${M0} THEN ' so far' ELSE '' END || ' (' || COUNT(*) || ' answers)' AS "Month", COUNT(*) AS "NPS answers", COUNT(DISTINCT property_id) AS "Properties", COUNT(*) FILTER (WHERE v::int>=9) AS "Promoters (9-10)", COUNT(*) FILTER (WHERE v::int<=6) AS "Detractors (0-6)",
   ROUND(100.0*(COUNT(*) FILTER (WHERE v::int>=9) - COUNT(*) FILTER (WHERE v::int<=6))/COUNT(*),0) AS "NPS score" FROM n GROUP BY mm ORDER BY mm`,
 paid:`WITH ${FACTS}, x2 AS (SELECT x.pg_id, BOOL_OR(x.saleshub_live_owner) live, BOOL_OR(x.saleshub_paid_owner) paid FROM {{#1480-active-rentok-properties-base}} x GROUP BY 1),
  o AS (SELECT f.pg_id, MIN(lvl) best, BOOL_OR(sends30>0) asked FROM f GROUP BY 1)
