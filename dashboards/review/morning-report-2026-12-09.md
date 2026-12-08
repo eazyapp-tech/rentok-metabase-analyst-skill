@@ -6,20 +6,20 @@ Where to look
 - KYC: https://metabase.rentok.com/dashboard/266 · https://claude.ai/artifact/WfkTmPS5Ma7AkQwvQctbAp
 - Add-ons: https://metabase.rentok.com/dashboard/267 · https://claude.ai/artifact/2x6ZVsKs1EHXXvAA9jLkWw
 
-Checks: every check passes on all four (Reviews 191, KYC 161, Tasks 120, Add-ons 47 on the last full runs). A page only takes new numbers when every check on its dashboard passes.
+Checks: every check passes on all four (Reviews 182, KYC 161, Tasks 120, Add-ons 47 on the last full runs). A page only takes new numbers when every check on its dashboard passes.
 
 The honest grade: a fresh reader (Codex playing Srijan, screenshots only, no spec) could explain these cards without help
 - Tasks 265: 9 of 25 on pass 1, 7 of 25 on pass 2.
 - KYC 266: 9 of 29, then 9 of 29.
 - Add-ons 267: 6 of 13, then 7 of 13.
-- Reviews 263: 16 of 36 on its one pass.
-The fixes after each pass were real, but the score did not move much: on every pass the reader found new things to fail. I am not calling these dashboards easy to read yet.
+- Reviews 263: 16 of 36, then 17 of 36, then 24 of 36 after two rounds of fixes.
+Tasks, KYC and Add-ons moved little between passes: each round fixed what the reader named, and the next read found new things. Tasks and KYC were not re-read after their last layout fixes. I am not calling these dashboards easy to read yet. The biggest single cause left is the level names (question below).
 
 Why cards failed, by kind, and what replaced each (every row of every card: review/fresh_eyes_ledger_2026-12-09.md)
 1. Level names (Power, Regular, Light, Slipping, Dormant) read as made up. Replaced: every level table now has a "What it means" column and shows levels with zero rows. Still failing on pass 2; see the question below.
 2. "Best level" for an owner hides weaker properties. Replaced: owner tables show the count of properties that stopped (Tasks, KYC) or are not hearing back (Reviews).
 3. Numbers that did not add up: Reviews tenant table (56 answered + 4,140 not = 4,196, not the 4,195 asked) because "answered" counted tenants asked earlier. Replaced: "Asked, and answered", so the parts add up.
-4. Two cards counting one thing differently: the Reviews lever said 43 of 361 properties have WhatsApp, the chain said 28 of 324. The lever counted daily notices, the chain left them out. Replaced: both leave them out.
+4. Two cards counting one thing differently: the Reviews lever said 43 of 361 properties have WhatsApp, the chain said 28 of 324. The lever counted daily notices, the chain left them out. Replaced: both leave them out. This changes the headline: without daily notices, tenants answer 6.47% on WhatsApp (it said 20.45%) against 1.22% on the pop-up. WhatsApp is still about five times better, but the gap is smaller than the page said yesterday.
 5. Two axes on one chart, counts and percentages mixed (Reviews month by month coverage and others). Replaced: one axis per unit, or a table.
 6. Titles promising more than the card shows, or sounding like cause ("what Reviews did for the owner"). Replaced: titles say a link, not a cause; date range in the title (30 days).
 7. Current month or week not marked as unfinished. Replaced: "(so far)" on every running month and week, and a check that fails if it is missing.

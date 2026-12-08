@@ -1,44 +1,44 @@
 
-## Dashboard 263: read 16 of 36 on the latest pass
+## Dashboard 263: read 24 of 36 on the latest pass (first pass 16 of 36)
 
 | Card | First pass | Latest pass | Why it failed (latest) |
 |---|---|---|---|
-| 00.png Reviews: are owners hearing how their tenants feel? | - | READ |  |
-| 02.png Properties hearing from tenants in 3 of the last 4 months | - | READ |  |
-| 03.png Properties hearing from tenants (30 days) | - | READ |  |
-| 04.png Tenants who answered (30 days) | - | READ |  |
-| 11.png What this means, and the biggest lever | - | UNCLEAR | “43 of 361 properties have WhatsApp” conflicts with the later chain showing 28 of 324 reached by WhatsApp, and the card does not explain the different totals. |
-| 13.png The chain, step by step, with owner accounts | - | MISREAD | it is called a step-by-step chain, but “Paid off: NPS” is not clearly the next step after “Came back,” and two steps have no data. |
-| 15.png Week by week: properties hearing from tenants | - | READ |  |
-| 16.png Week by week: how the number moved | - | READ |  |
-| 17.png Month by month: properties that sent, and that heard back | - | READ |  |
-| 19.png Steps from the first survey, each counted on its own | - | READ |  |
-| 20.png 7,357 | - | READ |  |
-| 21.png 2,314 | - | UNCLEAR | no total owner-account count or percentage is shown, so I cannot judge how large 2,314 is. |
-| 22.png Levels, properties that ever sent | - | UNCLEAR | “Power,” “Regular,” “Light,” “Slipping,” and “Dormant” are not defined. |
-| 23.png Levels, owner accounts that ever sent | - | UNCLEAR | the level names are not defined, and this repeats 22.png without explaining why both views matter. |
-| 25.png Do they keep hearing from tenants? By month of the first ans | - | UNCLEAR | zero bars could mean no repeat answer or that 31, 61, or 91 days have not passed yet. |
-| 26.png What changed where tenants stopped answering | - | READ |  |
-| 28.png % of tenants asked who answered: WhatsApp vs app pop-up only | - | UNCLEAR | “9 owners on the list” is unexplained, and the groups may not be comparable. |
-| 29.png Daily one-question sends: share of sends vs share of answers | - | UNCLEAR | “share of answers” does not show whether daily surveys actually have a better or worse answer rate. |
-| 30.png How tenants get the survey: the numbers | - | UNCLEAR | “9 owners on the list” is unexplained, and “answered surveys” versus “tenants answering” requires inference. |
-| 31.png 30.8% | - | UNCLEAR | the card gives no date range or definition of which surveys count. |
-| 32.png Surveys one tenant got in one day | - | UNCLEAR | there is no date range, tenant-day count, or explanation of whether days with zero surveys are excluded. |
-| 33.png Month by month: asking, hearing back, typical % of tenants a | - | MISREAD | the green bar heights and labels do not match the left axis, and the two axes make the counts and percentages hard to follow. |
-| 34.png Tenants at properties that asked in the last 30 days | - | MISREAD | 56 “answered” plus 4,140 “no answer” equals 4,196, not the stated 4,195 tenants asked. |
-| 36.png Tenant NPS by month | - | READ |  |
-| 37.png % on a paid plan, by what Reviews did for the owner (a hint, | - | MISREAD | “what Reviews did for the owner” sounds causal even though the chart only shows a relationship. |
-| 39.png Four lists, one row per owner account, with the biggest prop | - | READ |  |
-| 40.png Asking by app pop-up only, no answers in 30 days: add to sur | - | READ |  |
-| 41.png More than 10 surveys to one tenant in a day: fix the schedul | - | UNCLEAR | the card does not show the affected tenant, survey count, schedule, or property, so I cannot verify or fix the problem from this list. |
-| 42.png Tenants used to answer, now silent: call, restart a monthly  | - | READ |  |
-| 43.png Paid plan, 50+ active tenants, never sent: show Reviews | - | READ |  |
-| 45.png Other tenant ratings, last 30 days | - | UNCLEAR | “% of active properties” does not say whether it counts properties that received a rating, properties eligible for that rating, or all active RentOk properties. |
-| 46.png 6 | - | READ |  |
-| 48.png Every active property, its level and next action | - | UNCLEAR | the promised “next action” is not visible, the level names are not explained here, and “first 2000” does not reveal the full property total. |
-| 49.png Which owners, at what level | - | UNCLEAR | “best level” is not self-explanatory, and assigning an owner the best level of any property can hide weaker properties. |
-| 51.png Found it, per owner: 76% of Reviews opens in the app carry n | - | MISREAD | “rentokmanagerflutter 574” and “rentok-backend 8724/8725” look like unexplained numbers rather than clearly labelled issue references. |
-| 53.png Active property: Rs 100 or more collected in the last 90 day | - | UNCLEAR | “Power,” “Regular,” “Light,” “Slipping,” and “Dormant” are internal level names that require this separate glossary before the earlier cards can be understood. |
+| 00.png Reviews: are owners hearing how their tenants feel? | READ | UNCLEAR | “Sales Hub,” “Level,” “Power,” and glossary terms are referenced but not visible or explained here. |
+| 02.png Properties hearing from tenants in 3 of the last 4 months | READ | READ |  |
+| 03.png Properties hearing from tenants (30 days) | READ | READ |  |
+| 04.png Tenants who answered (30 days) | READ | READ |  |
+| 11.png What this means, and the biggest lever | UNCLEAR | UNCLEAR | the 6.47% and 1.22% figures do not state exactly what each percentage is calculated from. |
+| 13.png The chain, step by step, with owner accounts | MISREAD | MISREAD | a “chain” unexpectedly splits into WhatsApp and app-only branches, includes NPS outside the chain, and uses the unexplained “Power” level. |
+| 15.png Week by week: properties hearing from tenants | READ | READ |  |
+| 16.png Week by week: how the number moved | READ | READ |  |
+| 17.png Month by month: properties that sent, and that heard back | READ | READ |  |
+| 19.png Steps from the first survey, each counted on its own | READ | UNCLEAR | the bars look like one funnel, but they mix “ever,” 30-day, and four-month time periods and say each is counted independently. |
+| 20.png Active properties that never sent a survey | READ | READ |  |
+| 21.png Owner accounts that never sent a survey | UNCLEAR | READ |  |
+| 22.png Levels, properties that ever sent | UNCLEAR | MISREAD | “Power,” “Regular,” “Light,” “Slipping,” and “Dormant” are unexplained product labels. |
+| 23.png Levels, owner accounts that ever sent | UNCLEAR | MISREAD | the six level names are unexplained, and “best level of its properties” is not immediately obvious. |
+| 25.png Do they keep hearing from tenants? By month of the first ans | UNCLEAR | UNCLEAR | the denominator for each percentage is missing, and blank bars could mean zero responses or that insufficient time has passed. |
+| 26.png What changed where tenants stopped answering | READ | READ |  |
+| 28.png % of tenants asked who answered: WhatsApp vs app pop-up only | UNCLEAR | READ |  |
+| 29.png Daily one-question sends vs all other surveys: how often eac | UNCLEAR | MISREAD | the title promises how often each type is answered, but the bars show shares of total sends and total answers, not answer rates. |
+| 30.png How tenants get the survey: the numbers | UNCLEAR | READ |  |
+| 31.png 30.9% | UNCLEAR | READ |  |
+| 32.png Surveys one tenant got in one day, counted in tenant-days (o | UNCLEAR | READ |  |
+| 33.png Month by month: asking, hearing back, typical % of tenants a | MISREAD | UNCLEAR | “typical %” does not say whether it is the median, average, or another calculation, and it excludes properties with no answers. |
+| 34.png Tenants at properties that asked in the last 30 days | MISREAD | READ |  |
+| 36.png Tenant NPS by month | READ | READ |  |
+| 37.png Share of each owner group on a paid plan, by how they use Re | MISREAD | READ |  |
+| 39.png Four lists, one row per owner account, with the biggest prop | READ | READ |  |
+| 40.png Asking by app pop-up only, no answers in 30 days: add to sur | READ | READ |  |
+| 41.png More than 10 surveys to one tenant in a day: fix the schedul | UNCLEAR | UNCLEAR | “tenant-days with more than 10 surveys” is not explained, so I cannot confidently interpret numbers such as 7,487. |
+| 42.png Tenants used to answer, now silent: call, restart a monthly  | READ | READ |  |
+| 43.png Paid plan, 50+ active tenants, never sent: show Reviews | READ | READ |  |
+| 45.png Ratings tenants give outside surveys (after a complaint, at  | UNCLEAR | READ |  |
+| 46.png 6 | READ | READ |  |
+| 48.png Every active property, its level and next action | UNCLEAR | UNCLEAR | “1 Power,” “2 Regular,” and the other levels are not defined on this card, so the ranking cannot be understood without finding another explanation. |
+| 49.png Which owners, at what level | UNCLEAR | UNCLEAR | “properties not hearing back now” is undefined here, and giving an owner the best level of any property can make a mostly inactive portfolio look healthy. |
+| 51.png Found it, per owner: 76% of Reviews opens in the app carry n | MISREAD | READ |  |
+| 53.png Active property: Rs 100 or more collected in the last 90 day | UNCLEAR | READ |  |
 
 ## Dashboard 265: read 7 of 25 on the latest pass (first pass 9 of 25)
 
