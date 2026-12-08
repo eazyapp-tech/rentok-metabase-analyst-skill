@@ -82,9 +82,9 @@
 <div class="dash-skeleton ad-tablebox" data-draw="daily" data-source="daily">—</div></section>
 <section class="ad-card ad-wide" id="reach_tbl"><h3>How tenants get the survey: the numbers</h3><p class="ad-note">The numbers behind the chart. Answered surveys = one per tenant per survey.</p>
 <div class="dash-skeleton ad-tablebox" data-draw="reach_tbl" data-source="reach_tbl">—</div></section>
-<section class="ad-card ad-wide" id="guard_pct"><h3>% of tenant-days with more than 10 surveys (30 days)</h3><p class="ad-note">Tenant-days in the last 30 days where one tenant got more than 10 surveys. Flooding is not adoption.</p>
+<section class="ad-card ad-wide" id="guard_pct"><h3>Days a tenant got more than 10 surveys, % of all days a tenant got any (30 days)</h3><p class="ad-note">Tenant-days in the last 30 days where one tenant got more than 10 surveys. Flooding is not adoption.</p>
 <div class="dash-skeleton ad-tablebox" data-draw="guard_pct" data-source="guard_pct">—</div></section>
-<section class="ad-card ad-wide" id="guard"><h3>Surveys one tenant got in one day (30 days)</h3><p class="ad-note">Surveys one tenant got in one day, last 30 days. Only days a tenant got at least one survey are counted; the rows add up to all such tenant-days.</p>
+<section class="ad-card ad-wide" id="guard"><h3>Surveys one tenant got in one day, counted in tenant-days (one tenant on one day), last 30 days</h3><p class="ad-note">Surveys one tenant got in one day, last 30 days. Only days a tenant got at least one survey are counted; the rows add up to all such tenant-days.</p>
 <div class="dash-skeleton ad-tablebox" data-draw="guard" data-source="guard">—</div></section>
 <section class="ad-card ad-wide" id="coverage"><h3>Month by month: asking, hearing back, typical % of tenants answering</h3><p class="ad-note">Calendar months, IST. Properties that asked and that heard back each month. Last column: for the middle property that heard back, the share of its active tenants who answered.</p>
 <div class="dash-skeleton ad-tablebox" data-draw="coverage" data-source="coverage">—</div></section>
@@ -94,7 +94,7 @@
 <section class="ad-card ad-wide" id="nps"><h3>Tenant NPS by month</h3><p class="ad-note">NPS = % of 9 to 10 answers minus % of 0 to 6 answers, NPS questions only. Each month shows how many answers it rests on: a month with a handful of answers swings widely.</p>
 <div class="ad-chartbox" data-draw="nps-chart" data-source="nps"></div>
 <div class="dash-skeleton ad-tablebox" data-draw="nps" data-source="nps" data-fetchpriority="low">—</div></section>
-<section class="ad-card ad-wide" id="paid"><h3>% on a paid plan, by how owners use Reviews (a link, not a cause)</h3><p class="ad-note">Owner accounts grouped by how they use Reviews, against the share on a paid plan. It shows a link, not that Reviews caused the payment.</p>
+<section class="ad-card ad-wide" id="paid"><h3>Share of each owner group on a paid plan, by how they use Reviews (a link, not a cause)</h3><p class="ad-note">Owner accounts grouped by how they use Reviews. Each row's % is that group's own share on a paid plan, so the rows do not add up to 100. It shows a link, not that Reviews caused the payment.</p>
 <div class="dash-skeleton ad-tablebox" data-draw="paid" data-source="paid">—</div></section>
 <h2 id="7-who-should-we-act-on">7. Who should we act on?</h2>
 <div class="ad-text"><p>Four lists, one row per owner account, with the biggest properties named. Each title says the suggested action. <strong>Portfolio manager</strong> comes from Sales Hub; &quot;not assigned&quot; means Sales Hub names no portfolio manager for this owner. An owner can be in more than one list.<br>A fifth list, <strong>owners who opened Reviews but never sent</strong>, cannot be built yet: most app opens carry no property id and CleverTap, the app analytics tool, is not in this database.</p></div>
@@ -107,9 +107,9 @@
 <section class="ad-card ad-wide" id="act_paid"><h3>Paid plan, 50+ active tenants, never sent: show Reviews</h3><p class="ad-note">Owners on a paid plan with 50 or more active tenants, who have never sent a survey. Suggested action: show them Reviews and set up a monthly check-in. Top 15 owners.</p>
 <div class="dash-skeleton ad-tablebox" data-draw="act_paid" data-source="act_paid">—</div></section>
 <h2 id="8-other-tenant-ratings-not-counted-in-th">8. Other tenant ratings (not counted in the levels)</h2>
-<section class="ad-card ad-wide" id="other"><h3>Other tenant ratings, last 30 days</h3><p class="ad-note">Ratings tenants give outside surveys. Not counted in the levels or the headline.</p>
+<section class="ad-card ad-wide" id="other"><h3>Ratings tenants give outside surveys (after a complaint, at move-out, on food), last 30 days</h3><p class="ad-note">Ratings tenants give outside surveys. Not counted in the levels or the headline.</p>
 <div class="dash-skeleton ad-tablebox" data-draw="other" data-source="other">—</div></section>
-<section class="ad-card ad-wide" id="public_reviews"><h3>Public tenant reviews, all time</h3><p class="ad-note">Every public tenant review ever saved. Public reviews are not built as a flow yet.</p>
+<section class="ad-card ad-wide" id="public_reviews"><h3>Public tenant reviews saved in RentOk, all time</h3><p class="ad-note">Every public tenant review ever saved. Public reviews are not built as a flow yet.</p>
 <div class="dash-skeleton ad-tablebox" data-draw="public_reviews" data-source="public_reviews">—</div></section>
 <h2 id="9-which-properties-and-owners-at-what-le">9. Which properties and owners, at what level</h2>
 <section class="ad-card ad-wide" id="props"><h3>Every active property, its level and next action</h3><p class="ad-note">Every active property, with its level and next action. Metabase shows the first 2,000 rows here; download the card (the arrow at its top right) for all of them. Use the Level filter at the top to list one level, for example Power, or 7 Never sent for the working list. Asked, no answer = tenants asked in the last 30 days who answered nothing in that time.</p>

@@ -28,11 +28,12 @@ const ACT = (where, flood = false) => `WITH ${FACTS},
  pm AS MATERIALIZED (SELECT lp.pg_id, string_agg(DISTINCT hp.pg_name, ', ') FILTER (WHERE hp.pg_name !~* '^([0-9]{4} users|users older|test account)') nm
    FROM tenant t JOIN property hp ON hp.id=t.property_id JOIN property lp ON lp.id::text=t.firebase_id
    WHERE hp.pg_id='Rt7Oa2L3A4PiHb0NvSh2rQvods93' AND t.status IN (1,2) AND LENGTH(t.firebase_id)=36 AND lp.pg_id IN (SELECT pg_id FROM base) GROUP BY 1),
- l AS (SELECT * FROM p WHERE ${where})
- SELECT MAX(COALESCE(own.nm, l.pg_id)) AS "Owner", COALESCE(MAX(pm.nm), 'not assigned') AS "Portfolio manager", COUNT(*) AS "Properties", SUM(l.tenants) AS "Active tenants",${flood ? ` SUM(l.fd) AS "Tenant-days with more than 10 surveys (30 days)", MAX(l.mx) AS "Most surveys to one tenant in a day",` : ""}
+ l AS (SELECT * FROM p WHERE ${where}),
+ dup AS (SELECT nm FROM own GROUP BY nm HAVING COUNT(*)>1)
+ SELECT MAX(COALESCE(own.nm, l.pg_id)) || CASE WHEN BOOL_OR(dup.nm IS NOT NULL) THEN ' (' || (array_agg(l.pg_name ORDER BY l.tenants DESC))[1] || ')' ELSE '' END AS "Owner", COALESCE(MAX(pm.nm), 'not assigned') AS "Portfolio manager", COUNT(*) AS "Properties", SUM(l.tenants) AS "Active tenants",${flood ? ` SUM(l.fd) AS "Tenant-days with more than 10 surveys (30 days)", MAX(l.mx) AS "Most surveys to one tenant in a day",` : ""}
   ${IST("MAX(l.last_send)")} AS "Last survey sent", ${IST("MAX(l.last_ans)")} AS "Last tenant answer",
   LEFT(string_agg(l.pg_name || ' (' || l.tenants || ')', ', ' ORDER BY l.tenants DESC), 110) AS "Biggest properties (active tenants)"
- FROM l LEFT JOIN own ON own.pg_id=l.pg_id LEFT JOIN pm ON pm.pg_id=l.pg_id WHERE TRUE [[AND (COALESCE(own.nm, l.pg_id) ILIKE '%' || {{owner}} || '%' OR l.pg_name ILIKE '%' || {{owner}} || '%')]] GROUP BY l.pg_id ORDER BY SUM(l.tenants) DESC LIMIT 15`;
+ FROM l LEFT JOIN own ON own.pg_id=l.pg_id LEFT JOIN dup ON dup.nm=own.nm LEFT JOIN pm ON pm.pg_id=l.pg_id WHERE TRUE [[AND (COALESCE(own.nm, l.pg_id) ILIKE '%' || {{owner}} || '%' OR l.pg_name ILIKE '%' || {{owner}} || '%')]] GROUP BY l.pg_id ORDER BY SUM(l.tenants) DESC LIMIT 15`;
 
 const NEW = {
   head_power: { name: "Reviews · Properties hearing from tenants in 3 of the last 4 months", display: "scalar", vs: {},
@@ -87,6 +88,8 @@ const NEW = {
  FROM f LEFT JOIN sch ON sch.property_id=f.property_id WHERE f.lvl IN ('4 Slipping','5 Dormant') GROUP BY 1 ORDER BY 2 DESC` },
   never_props: { name: "Reviews · Active properties that never sent a survey", display: "table", vs: {} },
   never_owners: { name: "Reviews · Owner accounts that never sent a survey", display: "table", vs: {} },
+  levels_sent: { name: "Reviews · Levels, properties that ever sent", display: "table", vs: {} },
+  owner_levels_sent: { name: "Reviews · Levels, owner accounts that ever sent", display: "table", vs: {} },
   coverage: { name: "Reviews · Month by month: asking, hearing back, typical % of tenants answering", display: "table", vs: {} },
   act_popup: { name: "Reviews · Act on: asking by app pop-up only, no answers in 30 days", display: "table", vs: {},
     sql: ACT(`sends30>0 AND NOT wa_owner AND answered30=0`) },
@@ -123,7 +126,7 @@ const NOTE = {
   guard: "Surveys one tenant got in one day, last 30 days. Only days a tenant got at least one survey are counted; the rows add up to all such tenant-days.",
   coverage: "Calendar months, IST. Properties that asked and that heard back each month. Last column: for the middle property that heard back, the share of its active tenants who answered.",
   nps: "NPS = % of 9 to 10 answers minus % of 0 to 6 answers, NPS questions only. Each month shows how many answers it rests on: a month with a handful of answers swings widely.",
-  paid: "Owner accounts grouped by how they use Reviews, against the share on a paid plan. It shows a link, not that Reviews caused the payment.",
+  paid: "Owner accounts grouped by how they use Reviews. Each row's % is that group's own share on a paid plan, so the rows do not add up to 100. It shows a link, not that Reviews caused the payment.",
   act_popup: "Owners whose tenants only get the app pop-up, who sent in the last 30 days and got no answers. Suggested action: add them to survey WhatsApp (today a list in the backend). Top 15 owners by active tenants.",
   act_flood: "Owners with at least one tenant who got more than 10 surveys in one day in the last 30 days, with how many such tenant-days and the most one tenant got. Suggested action: fix the schedule; daily sends repeat, and an engineering fix is filed. Top 15 owners.",
   act_slip: "Owners with properties whose tenants used to answer and have been silent 31 days or more. Suggested action: call and restart a monthly check-in survey. Top 15 owners.",
@@ -144,10 +147,10 @@ const TITLE = {
   never_props: "Active properties that never sent a survey", never_owners: "Owner accounts that never sent a survey",
   levels_sent: "Levels, properties that ever sent", owner_levels_sent: "Levels, owner accounts that ever sent",
   reach: "% of tenants asked who answered: WhatsApp vs app pop-up only", reach_tbl: "How tenants get the survey: the numbers",
-  daily: "Daily one-question sends vs all other surveys: how often each is answered", guard_pct: "% of tenant-days with more than 10 surveys (30 days)", guard: "Surveys one tenant got in one day (30 days)",
+  daily: "Daily one-question sends vs all other surveys: how often each is answered", guard_pct: "Days a tenant got more than 10 surveys, % of all days a tenant got any (30 days)", guard: "Surveys one tenant got in one day, counted in tenant-days (one tenant on one day), last 30 days",
   coverage: "Month by month: asking, hearing back, typical % of tenants answering", nps: "Tenant NPS by month",
-  paid: "% on a paid plan, by how owners use Reviews (a link, not a cause)", props: "Every property that ever sent a survey",
-  other: "Other tenant ratings, last 30 days", public_reviews: "Public tenant reviews, all time",
+  paid: "Share of each owner group on a paid plan, by how they use Reviews (a link, not a cause)", props: "Every property that ever sent a survey",
+  other: "Ratings tenants give outside surveys (after a complaint, at move-out, on food), last 30 days", public_reviews: "Public tenant reviews saved in RentOk, all time",
 };
 
 const H = (t) => ({ text: `## ${t}`, w: 24, h: 1 });
@@ -169,13 +172,13 @@ const layout = [
   K("weekly", 24, 7), K("weekly_tbl", 24, 7),
   K("trend", 24, 6),
   H("3. Where do properties drop off?"),
-  K("funnel", 12, 7), K("never_props", 6, 7), K("never_owners", 6, 7),
+  K("funnel", 24, 6), K("never_props", 12, 3), K("never_owners", 12, 3),
   K("levels_sent", 12, 6), K("owner_levels_sent", 12, 6),
   H("4. Do they keep hearing from tenants, and why do they stop?"),
   K("keep", 24, 7),
   K("why_stop", 24, 5),
   H("5. How are tenants asked, and do they answer?"),
-  K("reach", 12, 5), K("daily", 12, 5),
+  K("reach", 24, 4), K("daily", 24, 4),
   K("reach_tbl", 24, 4),
   K("guard_pct", 6, 5), K("guard", 18, 5),
   K("coverage", 24, 7),
@@ -212,6 +215,6 @@ A fifth list, **owners who opened Reviews but never sent**, cannot be built yet:
 
 require('./spec_add.js')(module.exports = { dashboardId: 263, tabName: "Reviews", NEW, NOTE, TITLE, layout, Q, ORDER: { levels_sent: "ladder", owner_levels_sent: "ladder" } });
 const SQLKEY = { reach_tbl: "reach" };
-NEW.weekly_tbl.sql = NEW.weekly.sql; NEW.nps.sql = Q.nps; for (const k of ["never_props", "never_owners", "coverage"]) NEW[k].sql = Q[k];
+NEW.weekly_tbl.sql = NEW.weekly.sql; NEW.nps.sql = Q.nps; for (const k of ["never_props", "never_owners", "coverage", "levels_sent", "owner_levels_sent"]) NEW[k].sql = Q[k];
 const sqlOf = (k) => NEW[k]?.sql ?? Q[SQLKEY[k] ?? k];
 Object.assign(module.exports, { sqlOf });

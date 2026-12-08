@@ -46,8 +46,8 @@ chain:`WITH ${FACTS}, t AS (SELECT COUNT(*) np, COUNT(DISTINCT pg_id) no FROM f)
   (4,'3b Reached by app pop-up only','Asked, but tenants only got the 2-day pop-up in the tenant app','popup'),
   (5,'4 Heard back (headline)','At least one tenant answered in the last 30 days','heard'),
   (6,'5 Read it','Owner opened the answers. The app does not record this yet',NULL),
-  (7,'6 Came back (Power)','Answers in 3 of the last 4 months, including the last 30 days','power'),
-  (8,'7 Also counted: gave an NPS score','Not a next step: at least one NPS answer in the last 30 days, at any level','nps'))
+  (7,'6 Came back: answers in 3 of the last 4 months','Answers in 3 of the last 4 calendar months, one of them in the last 30 days (the level called Power)','power'),
+  (8,'Not a step: gave an NPS score','Counted beside the chain: at least one NPS answer in the last 30 days, at any level','nps'))
  SELECT st.step AS "Step", st.what AS "What is counted",
   CASE WHEN st.cond IS NULL THEN NULL ELSE COUNT(f.property_id) END AS "Properties",
   CASE WHEN st.cond IS NULL THEN NULL ELSE ROUND(100.0*COUNT(f.property_id)/MAX(t.np),2) END AS "% of active properties",
@@ -73,7 +73,7 @@ props:`WITH ${FACTS} SELECT f.pg_name AS "Property", COALESCE(NULLIF(TRIM(o.comp
 reach:`WITH ${BASE}, ${NOTICE},
  c AS (SELECT c.property_id, c.tenant_id, c.campaign_id, (b.pg_id IN ${WA}) wa, b.pg_id FROM property_review_campaigns c JOIN base b ON b.property_id=c.property_id LEFT JOIN ncid n_ ON n_.campaign_id=c.campaign_id WHERE n_.campaign_id IS NULL AND c.created_at>=now()-interval '30 days'),
  r AS (SELECT DISTINCT r.tenant_id, r.property_review_campaigns_id cid, r.property_id FROM property_review_campaign_results r JOIN base b ON b.property_id=r.property_id LEFT JOIN ncid n_ ON n_.campaign_id=r.property_review_campaigns_id WHERE n_.campaign_id IS NULL AND r.created_at>=now()-interval '30 days')
- SELECT CASE WHEN c.wa THEN 'WhatsApp + app pop-up (the 9 owner accounts RentOk switched WhatsApp on for)' ELSE 'App pop-up only (everyone else)' END AS "How tenants get the survey",
+ SELECT CASE WHEN c.wa THEN 'WhatsApp + app pop-up (owners RentOk switched WhatsApp on for)' ELSE 'App pop-up only (everyone else)' END AS "How tenants get the survey",
   COUNT(DISTINCT c.property_id) AS "Properties sending", COUNT(DISTINCT c.pg_id) AS "Owner accounts", COUNT(*) AS "Sends", COUNT(DISTINCT c.tenant_id) AS "Tenants asked",
   COUNT(DISTINCT (r.tenant_id, r.cid)) AS "Answered surveys", COUNT(DISTINCT r.tenant_id) AS "Tenants answering",
   ROUND(100.0*COUNT(DISTINCT r.tenant_id)/NULLIF(COUNT(DISTINCT c.tenant_id),0),2) AS "% of tenants asked who answered"
