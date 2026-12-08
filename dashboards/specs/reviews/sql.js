@@ -2,18 +2,22 @@
 const FIL=`[[AND CASE {{saleshub}} WHEN 'Any Sales Hub account' THEN x.saleshub_live_owner WHEN 'Paid plan running today' THEN x.saleshub_paid_owner WHEN 'Not in Sales Hub' THEN NOT x.saleshub_live_owner ELSE TRUE END]]`;
 const BASE=`base AS MATERIALIZED (SELECT x.property_id, x.pg_id, x.pg_name, x.saleshub_paid_owner FROM {{#1480-active-rentok-properties-base}} x WHERE TRUE ${FIL})`;
 const WA=`('r2mVapcmMIRSNm5EJtShycN1LMK2','NAHOpPThhJh5WzC6UX3FzvYpIao1','8gbZ4BEwCDasQn7J6vJ9DWddsxh1','Rfl5xKQlV6fYSs1mWj3caCBy2Ee2','Cy3zJrZltkQVbEb95BvxpCplQFH2','mfPmPUg4JQYoktjNEAKD1pNV2sj1','UWoyhIRwaqX8S7diPoQUyY1PfAQ2','zZkcWRvr11RwD3K1yyu7czctmOh1','kaZTrHruWyR4Jtt5Ei92U1QQdKv2')`;
+// Daily notices: one-question surveys on a daily schedule switched on today (mostly rule notices). Left out of the headline,
+// levels and steps (Sanchay, 8 Dec 2026). Replace with the survey type once rentok-backend issue 8729 ships.
+const NOTICE=`nt AS MATERIALIZED (SELECT q.property_template_id t FROM property_templates_questions_metadata q WHERE q.property_template_id IN (SELECT property_templates_id FROM property_templates_schedulers WHERE frequency='daily' AND is_active=1) GROUP BY 1 HAVING COUNT(*)=1),
+ ncid AS MATERIALIZED (SELECT DISTINCT c.campaign_id FROM property_review_campaigns c JOIN base b ON b.property_id=c.property_id WHERE c.property_templates_id IN (SELECT t FROM nt))`;
 const NOW=`(now() AT TIME ZONE 'Asia/Kolkata')`;
 const M0=`date_trunc('month', ${NOW})`;
 // one row per property with everything the level and chain cards need
-const FACTS=`${BASE},
- s30 AS (SELECT c.property_id, COUNT(*) sends, COUNT(DISTINCT c.tenant_id) tenants_asked FROM property_review_campaigns c JOIN base b ON b.property_id=c.property_id WHERE c.created_at>=now()-interval '30 days' GROUP BY 1),
- sever AS (SELECT DISTINCT c.property_id FROM property_review_campaigns c JOIN base b ON b.property_id=c.property_id),
+const FACTS=`${BASE}, ${NOTICE},
+ s30 AS (SELECT c.property_id, COUNT(*) sends, COUNT(DISTINCT c.tenant_id) tenants_asked FROM property_review_campaigns c JOIN base b ON b.property_id=c.property_id LEFT JOIN ncid n_ ON n_.campaign_id=c.campaign_id WHERE n_.campaign_id IS NULL AND c.created_at>=now()-interval '30 days' GROUP BY 1),
+ sever AS (SELECT DISTINCT c.property_id FROM property_review_campaigns c JOIN base b ON b.property_id=c.property_id LEFT JOIN ncid n_ ON n_.campaign_id=c.campaign_id WHERE n_.campaign_id IS NULL),
  a AS (SELECT r.property_id, MAX(r.created_at) last_ans,
    COUNT(DISTINCT date_trunc('month', r.created_at AT TIME ZONE 'Asia/Kolkata')) FILTER (WHERE r.created_at AT TIME ZONE 'Asia/Kolkata' >= ${M0} - interval '3 months') m4,
    COUNT(DISTINCT (r.tenant_id, r.property_review_campaigns_id)) FILTER (WHERE r.created_at>=now()-interval '30 days') answered30,
    COUNT(DISTINCT r.tenant_id) FILTER (WHERE r.created_at>=now()-interval '30 days') tenants_ans30
-   FROM property_review_campaign_results r JOIN base b ON b.property_id=r.property_id GROUP BY 1),
- nps30 AS (SELECT DISTINCT ans.property_id FROM property_review_campaign_result_answers ans JOIN property_review_campaign_results r ON r.id=ans.property_review_campaign_results_id JOIN property_templates_questions_metadata q ON q.id=r.property_templates_questions_metadata_id JOIN base b ON b.property_id=ans.property_id WHERE q.type=2 AND ans.created_at>=now()-interval '30 days'),
+   FROM property_review_campaign_results r JOIN base b ON b.property_id=r.property_id LEFT JOIN ncid n_ ON n_.campaign_id=r.property_review_campaigns_id WHERE n_.campaign_id IS NULL GROUP BY 1),
+ nps30 AS (SELECT DISTINCT ans.property_id FROM property_review_campaign_result_answers ans JOIN property_review_campaign_results r ON r.id=ans.property_review_campaign_results_id JOIN property_templates_questions_metadata q ON q.id=r.property_templates_questions_metadata_id JOIN base b ON b.property_id=ans.property_id LEFT JOIN ncid n_ ON n_.campaign_id=r.property_review_campaigns_id WHERE n_.campaign_id IS NULL AND q.type=2 AND ans.created_at>=now()-interval '30 days'),
  f AS (SELECT b.property_id, b.pg_id, b.pg_name, (b.pg_id IN ${WA}) wa_owner,
    COALESCE(s.sends,0) sends30, COALESCE(s.tenants_asked,0) tenants_asked30, (sv.property_id IS NOT NULL) ever_sent,
    a.last_ans, COALESCE(a.m4,0) m4, COALESCE(a.answered30,0) answered30, COALESCE(a.tenants_ans30,0) tenants_ans30, (n.property_id IS NOT NULL) nps30,
@@ -34,7 +38,7 @@ head_owners:`WITH ${FACTS} SELECT COUNT(DISTINCT pg_id) FILTER (WHERE last_ans>=
 chain:`WITH ${FACTS}, t AS (SELECT COUNT(*) np, COUNT(DISTINCT pg_id) no FROM f),
  st(ord, step, what, cond) AS (VALUES
   (1,'1 Found it','Owner opened Reviews in the app. From CleverTap, not in this database: see section 10.',NULL::text),
-  (2,'2 Asked','Sent at least one survey to tenants in the last 30 days (daily one-question sends included)','asked'),
+  (2,'2 Asked','Sent at least one survey to tenants in the last 30 days (daily notices left out)','asked'),
   (3,'3a Reached by WhatsApp','Asked, and the owner is on the WhatsApp list, so tenants got a WhatsApp message','wa'),
   (4,'3b Reached by app pop-up only','Asked, but tenants only got the 2-day pop-up in the tenant app','popup'),
   (5,'4 Heard back (headline)','At least one tenant answered in the last 30 days','heard'),
@@ -117,4 +121,4 @@ other:`WITH ${BASE}, t AS (SELECT COUNT(*) np, COUNT(DISTINCT pg_id) no FROM bas
  FROM k CROSS JOIN t LEFT JOIN r ON r.k=k.k GROUP BY k.k ORDER BY 1`,
 public_reviews:`SELECT COUNT(*) AS "Public tenant reviews, all time" FROM tenant_review`,
 };
-module.exports._FACTS=FACTS;module.exports._BASE=BASE;
+module.exports._FACTS=FACTS;module.exports._NOTICE=NOTICE;module.exports._BASE=BASE;

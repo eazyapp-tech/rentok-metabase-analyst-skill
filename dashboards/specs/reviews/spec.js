@@ -8,7 +8,8 @@ const NOW = `(now() AT TIME ZONE 'Asia/Kolkata')`;
 const IST = (c) => `(${c} AT TIME ZONE 'Asia/Kolkata')::date`;
 // the shared per-property facts from sql.js, with the base swapped for one that also carries the paid-plan flag
 const FACTS = Q._FACTS;
-const DAYS = `d AS (SELECT DISTINCT r.property_id, ${IST("r.created_at")} d FROM property_review_campaign_results r JOIN base b ON b.property_id=r.property_id),
+const DAYS = `${Q._NOTICE},
+ d AS (SELECT DISTINCT r.property_id, ${IST("r.created_at")} d FROM property_review_campaign_results r JOIN base b ON b.property_id=r.property_id LEFT JOIN ncid n_ ON n_.campaign_id=r.property_review_campaigns_id WHERE n_.campaign_id IS NULL),
  fst AS (SELECT property_id, MIN(d) f FROM d GROUP BY 1)`;
 const C = { sent: "#509EE3", heard: "#88BF4D", popup: "#A7AFB8", warn: "#EF8C8C", nps: "#A989C5", paid: "#F2A86F" };
 const pc = (cols) => ({ column_settings: Object.fromEntries(cols.map((c) => [JSON.stringify(["name", c]), { suffix: "%" }])) });
@@ -153,7 +154,7 @@ const layout = [
 
 **The one number to watch:** active properties hearing from tenants in 3 of the last 4 months. The step before it is "heard from tenants in the last 30 days". Sending is only the first step: a survey nobody answers teaches the owner nothing.
 
-**How to read this page:** each heading is a question. Each card's note (the i next to its title) says what it counts. Words like *slipping*, *pop-up only* and *answered survey* are in the glossary at the bottom. Counts cover the 30 days up to now unless a card says otherwise; months and weeks are IST. History is counted among properties active today. The Sales Hub filter at the top changes every card except public reviews. The Level filter changes only the two tables in section 8. Type part of an owner or property name in **Owner or property** to narrow the lists in sections 7 and 8 to them.`, 5),
+**How to read this page:** each heading is a question. Each card's note (the i next to its title) says what it counts. Words like *slipping*, *pop-up only* and *answered survey* are in the glossary at the bottom. Counts cover the 30 days up to now unless a card says otherwise; months and weeks are IST. **Daily notices are left out** of the headline, the levels and the steps (Sanchay, 8 Dec 2026); the count with them is shown small under the top numbers. History is counted among properties active today. The Sales Hub filter at the top changes every card except public reviews. The Level filter changes only the two tables in section 8. Type part of an owner or property name in **Owner or property** to narrow the lists in sections 7 and 8 to them.`, 5),
   H("1. Where are we against the goal?"),
   K("head_power", 6, 3), K("head_power_pct", 6, 3), K("head_heard", 4, 3), K("head_pct", 4, 3), K("head_owners", 4, 3),
   K("chain", 24, 7),
@@ -191,7 +192,8 @@ A fifth list, **owners who opened Reviews but never sent**, cannot be built yet:
   H("Words on this page"),
   T(`- **Active property:** Rs 100 or more collected in the last 90 days, from card 1480. Test, deleted and locked properties and RentOk's own plans account are left out.
 - **Owner account:** one pg_id. An owner account takes the best level of any of its properties.
-- **Survey:** any survey, feedback or NPS form sent from Reviews, daily one-question sends included.
+- **Survey:** any survey, feedback or NPS form sent from Reviews.
+- **Daily notice:** a survey with one question on a daily schedule that is switched on today, mostly rule notices. Left out of the headline, the levels and the steps (Sanchay, 8 Dec 2026); the count with them is shown beside. This stand-in rule goes once surveys get a real type (backend issue 8729).
 - **Answered survey:** one tenant answering one survey, however many questions it had.
 - **Heard from tenants:** at least one answered survey.
 - **Power / hearing from tenants in 3 of the last 4 months:** answers in 3 of the last 4 calendar months, one of them in the last 30 days. Not every month: one month can be missed. **Regular:** last 30 days and 2 of the last 4 months. **Light:** last 30 days only. **Slipping:** last answer 31 to 60 days ago. **Dormant:** answers before, none in 60 days.

@@ -11,10 +11,11 @@ module.exports = (S) => {
    ELSE 'Show Reviews, set up a monthly check-in' END`;
   const OWN = `own AS (SELECT o.pg_id, COALESCE(NULLIF(TRIM(o.company_name),''), NULLIF(TRIM(o.owner_name),''), o.pg_name, o.pg_id) nm FROM property o WHERE o.pg_number=1)`;
   // as-of now and 30 days ago, for "change vs last month"
-  const ASOF = `${BASE},
- r AS MATERIALIZED (SELECT r.property_id, r.tenant_id, r.created_at, date_trunc('month', r.created_at AT TIME ZONE 'Asia/Kolkata') mm FROM property_review_campaign_results r JOIN base b ON b.property_id=r.property_id WHERE r.created_at >= now() - interval '200 days'),
+  const ASOFX = (withNotices) => `${BASE}, ${S.Q._NOTICE},
+ r AS MATERIALIZED (SELECT r.property_id, r.tenant_id, r.created_at, date_trunc('month', r.created_at AT TIME ZONE 'Asia/Kolkata') mm FROM property_review_campaign_results r JOIN base b ON b.property_id=r.property_id LEFT JOIN ncid n_ ON n_.campaign_id=r.property_review_campaigns_id WHERE r.created_at >= now() - interval '200 days' ${withNotices ? '' : 'AND n_.campaign_id IS NULL'}),
  t(k, tt) AS (VALUES (0, now()), (1, now() - interval '30 days')),
  p AS (SELECT t.k, t.tt, r.property_id, MAX(r.created_at) la, COUNT(DISTINCT r.mm) FILTER (WHERE r.mm >= date_trunc('month', t.tt AT TIME ZONE 'Asia/Kolkata') - interval '3 months') m4 FROM t JOIN r ON r.created_at <= t.tt GROUP BY 1,2,3)`;
+  const ASOF = ASOFX(false);
   const big = (col, cond) => `WITH ${ASOF} SELECT ${IST("t.tt")} AS "Date", COUNT(p.property_id) FILTER (WHERE ${cond}) AS "${col}" FROM t LEFT JOIN p ON p.k=t.k GROUP BY t.tt ORDER BY t.tt`;
   const ACT_T = `act AS (SELECT COUNT(*) n FROM tenant t JOIN base b ON b.property_id=t.property_id WHERE t.status=1)`;
   Object.assign(NEW, {
@@ -29,12 +30,18 @@ module.exports = (S) => {
     ex_power_pct: { name: "Reviews · share 3 of 4 months", display: "scalar", vs: { column_settings: { [JSON.stringify(["name", "of active properties"])]: { suffix: "% of active properties" } } },
       sql: NEW.head_power_pct.sql.replace(`AS "% of active properties"`, `AS "of active properties"`) },
     ex_tenants_pct: { name: "Reviews · share of tenants answered", display: "scalar", vs: { column_settings: { [JSON.stringify(["name", "of active tenants"])]: { suffix: "% of active tenants" } } },
-      sql: `WITH ${BASE}, ${ACT_T} SELECT ROUND(100.0*(SELECT COUNT(DISTINCT r.tenant_id) FROM property_review_campaign_results r JOIN base b ON b.property_id=r.property_id JOIN tenant tt ON tt.id=r.tenant_id AND tt.status=1 AND tt.property_id=r.property_id WHERE r.created_at >= now()-interval '30 days')/NULLIF((SELECT n FROM act),0),2) AS "of active tenants"` },
+      sql: `WITH ${BASE}, ${S.Q._NOTICE}, ${ACT_T} SELECT ROUND(100.0*(SELECT COUNT(DISTINCT r.tenant_id) FROM property_review_campaign_results r JOIN base b ON b.property_id=r.property_id LEFT JOIN ncid n_ ON n_.campaign_id=r.property_review_campaigns_id JOIN tenant tt ON tt.id=r.tenant_id AND tt.status=1 AND tt.property_id=r.property_id WHERE n_.campaign_id IS NULL AND r.created_at >= now()-interval '30 days')/NULLIF((SELECT n FROM act),0),2) AS "of active tenants"` },
     ex_lever: { name: "Reviews · What this means, and the biggest lever", display: "table", vs: {},
       sql: `SELECT CASE WHEN COALESCE(SUM(x."Properties sending") FILTER (WHERE x."How tenants get the survey" LIKE 'WhatsApp%'),0)=0 THEN 'None of the ' || COALESCE(SUM(x."Properties sending"),0) || ' properties that asked tenants in the last 30 days has survey WhatsApp, so tenants only see the app pop-up, where ' || COALESCE(MAX(x."% of tenants asked who answered") FILTER (WHERE x."How tenants get the survey" LIKE 'App%'),0) || '% answer. Biggest lever: switch on survey WhatsApp.' ELSE 'Tenants answer on WhatsApp (' || MAX(x."% of tenants asked who answered") FILTER (WHERE x."How tenants get the survey" LIKE 'WhatsApp%') || '%) but rarely on the app pop-up ('
         || MAX(x."% of tenants asked who answered") FILTER (WHERE x."How tenants get the survey" LIKE 'App%') || '%). Only ' || COALESCE(SUM(x."Properties sending") FILTER (WHERE x."How tenants get the survey" LIKE 'WhatsApp%'),0)
         || ' of ' || COALESCE(SUM(x."Properties sending"),0) || ' properties that asked tenants in the last 30 days have WhatsApp. Biggest lever: switch on survey WhatsApp for the rest.' END AS "What this means, and the biggest lever"
         FROM (${S.Q.reach}) x` },
+    ex_power_all: { name: "Reviews · 3 of 4 months, with daily notices", display: "scalar", vs: { column_settings: { [JSON.stringify(["name", "with daily notices"])]: { suffix: " with daily notices" } } },
+      sql: `WITH ${ASOFX(true)} SELECT COUNT(p.property_id) FILTER (WHERE p.la > t.tt - interval '30 days' AND p.m4 >= 3) AS "with daily notices" FROM t LEFT JOIN p ON p.k=t.k WHERE t.k=0` },
+    ex_heard_all: { name: "Reviews · heard 30 days, with daily notices", display: "scalar", vs: { column_settings: { [JSON.stringify(["name", "with daily notices"])]: { suffix: " with daily notices" } } },
+      sql: `WITH ${ASOFX(true)} SELECT COUNT(p.property_id) FILTER (WHERE p.la > t.tt - interval '30 days') AS "with daily notices" FROM t LEFT JOIN p ON p.k=t.k WHERE t.k=0` },
+    ex_tenants_all: { name: "Reviews · tenants answered 30 days, with daily notices", display: "scalar", vs: { column_settings: { [JSON.stringify(["name", "with daily notices"])]: { suffix: " with daily notices" } } },
+      sql: `WITH ${ASOFX(true)} SELECT COUNT(DISTINCT r.tenant_id) AS "with daily notices" FROM r WHERE r.created_at > now() - interval '30 days'` },
     tenants30: { name: "Reviews · Tenants at properties that sent a survey in the last 30 days", display: "table", vs: { column_settings: { [JSON.stringify(["name", "% of active tenants"])]: { suffix: "%" } } },
       sql: `WITH ${FACTS},
  sp AS MATERIALIZED (SELECT property_id FROM f WHERE sends30>0),
@@ -68,7 +75,8 @@ module.exports = (S) => {
  WHERE TRUE [[AND (COALESCE(own.nm, f.pg_id) ILIKE '%' || {{owner}} || '%' OR f.pg_name ILIKE '%' || {{owner}} || '%')]] GROUP BY COALESCE(own.nm, f.pg_id) HAVING TRUE [[AND MIN(f.lvl) = {{level}}]] ORDER BY MIN(f.lvl), SUM(f.tenants_ans30) DESC, SUM(COALESCE(act.n,0)) DESC` },
   });
   Object.assign(NOTE, {
-    ex_heard: "Active properties where at least one tenant answered a survey in the last 30 days. The change compares with the same count 30 days ago, among properties active today.",
+    ex_power_all: "The same count with daily notices included.", ex_heard_all: "The same count with daily notices included.", ex_tenants_all: "The same count with daily notices included.",
+    ex_heard: "Active properties where at least one tenant answered a survey in the last 30 days. Daily notices are left out (see Words on this page). The change compares with the same count 30 days ago, among properties active today.",
     ex_power: "The one number to watch: answers in 3 of the last 4 calendar months, one of them in the last 30 days. Not every month: one month can be missed. The change compares with the same rule 30 days ago, among properties active today.",
     ex_tenants: "Tenants at active properties who answered at least one survey in the last 30 days. The change compares with the 30 days before. It includes tenants who have since moved out, so it can be higher than the tenant table in section 5, which counts active tenants only.",
     ex_heard_pct: "Out of all active properties.", ex_power_pct: "Out of all active properties.", ex_tenants_pct: "Active tenants who answered in the last 30 days, out of all active tenants at active properties. Tenants who have moved out are left out of both sides.",
@@ -79,7 +87,7 @@ module.exports = (S) => {
   });
   Object.assign(TITLE, {
     ex_heard: "Properties hearing from tenants (30 days)", ex_power: "Properties hearing from tenants in 3 of the last 4 months", ex_tenants: "Tenants who answered (30 days)",
-    ex_heard_pct: "of active properties", ex_power_pct: "of active properties", ex_tenants_pct: "of active tenants",
+    ex_power_all: "with daily notices", ex_heard_all: "with daily notices", ex_tenants_all: "with daily notices", ex_heard_pct: "of active properties", ex_power_pct: "of active properties", ex_tenants_pct: "of active tenants",
     ex_lever: "What this means, and the biggest lever", tenants30: "Tenants at properties that asked in the last 30 days", props: "Every active property, its level and next action", owners_lvl: "Which owners, at what level",
   });
   S.PARAMS = { saleshub: "saleshub_param", level: "level_param", owner: "owner_param" };
@@ -89,7 +97,7 @@ module.exports = (S) => {
   const K = (card, w, h) => ({ card, w, h }); const H = (t) => ({ text: `## ${t}`, w: 24, h: 1 });
   const L = S.layout; const i1 = L.findIndex((x) => x.text === "## 1. Where are we against the goal?");
   // executive block replaces the five scalars of section 1
-  const exec = [{ text: "## At a glance", w: 24, h: 1 }, K("ex_power", 8, 3), K("ex_heard", 8, 3), K("ex_tenants", 8, 3), K("ex_power_pct", 8, 1), K("ex_heard_pct", 8, 1), K("ex_tenants_pct", 8, 1), K("ex_lever", 24, 2)];
+  const exec = [{ text: "## At a glance", w: 24, h: 1 }, K("ex_power", 8, 3), K("ex_heard", 8, 3), K("ex_tenants", 8, 3), K("ex_power_pct", 8, 1), K("ex_heard_pct", 8, 1), K("ex_tenants_pct", 8, 1), K("ex_power_all", 8, 1), K("ex_heard_all", 8, 1), K("ex_tenants_all", 8, 1), K("ex_lever", 24, 2)];
   const j = L.findIndex((x) => x.card === "chain");
   L.splice(i1, j - i1, ...exec, H("1. Where are we against the goal?"));
   const i5 = L.findIndex((x) => x.text === "## 6. What are tenants saying, and does it help the owner?");
