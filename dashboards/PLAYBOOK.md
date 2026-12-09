@@ -238,4 +238,5 @@ Read this before the first query for any feature that runs on a schedule (rent r
 ## Not in this playbook yet
 
 - **A daily live page outside Metabase.** The Autopay page's kit is in `rentok-backend/docs/autopay/artifact/`: `build_snapshot.py` turns exported cards into one data file the page reads, refreshed by a 07:00 scheduled task. That task runs on one laptop, so it needs a home before team use.
+  - Trap, found 10 Dec 2026: a saved-rows source must name a collection, an odd number of path parts. `data/decisions` is read as one document, so decisions recorded on the page never showed (Autopay and complaint bot pages both). Use `data/team/decisions`, and write each decision to `data/team/decisions/<question id>`. Checked on screen: question 1 then read "Decided: B".
 - **Alarms.** Nobody is told when a habit number falls. It needs a decision on who watches and how often.
