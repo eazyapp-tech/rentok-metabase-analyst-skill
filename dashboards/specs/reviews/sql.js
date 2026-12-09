@@ -40,12 +40,12 @@ head_asked:`WITH ${FACTS} SELECT COUNT(*) FILTER (WHERE sends30>0) AS "Propertie
 head_owners:`WITH ${FACTS} SELECT COUNT(DISTINCT pg_id) FILTER (WHERE last_ans>=now()-interval '30 days') AS "Owner accounts that heard from tenants" FROM f`,
 chain:`WITH ${FACTS}, t AS (SELECT COUNT(*) np, COUNT(DISTINCT pg_id) no FROM f),
  st(ord, step, what, cond) AS (VALUES
-  (1,'1 Found it','Owner opened Reviews in the app. Recorded in CleverTap, the app analytics tool, not in this database',NULL::text),
+  (1,'1 Opened Reviews in the app','Owner opened Reviews in the app. Recorded in CleverTap, the app analytics tool, not in this database',NULL::text),
   (2,'2 Asked','Sent at least one survey to tenants in the last 30 days (daily notices left out)','asked'),
   (3,'2a Of those asked: reached by WhatsApp','Asked, and the owner is on the WhatsApp list, so tenants got a WhatsApp message','wa'),
   (4,'2b Of those asked: app pop-up only','Asked, but tenants only got the 2-day pop-up in the tenant app','popup'),
   (5,'3 Heard back (headline)','At least one tenant answered in the last 30 days','heard'),
-  (6,'4 Read it','Owner opened the answers. The app does not record this yet',NULL),
+  (6,'4 Read the answers','Owner opened the answers. The app does not record this yet',NULL),
   (7,'5 Kept hearing back: 3 of the last 4 months','Answers in 3 of the last 4 calendar months, one of them in the last 30 days','power'))
  SELECT st.step AS "Step", st.what AS "What is counted",
   CASE WHEN st.cond IS NULL THEN NULL ELSE COUNT(f.property_id) END AS "Properties",
@@ -61,11 +61,11 @@ trend:`WITH ${BASE},
  SELECT to_char(s.mm,'Mon YYYY') || CASE WHEN s.mm=${M0} THEN ' (so far)' ELSE '' END AS "Month", s.p AS "Properties that sent", COALESCE(a.p,0) AS "Properties that heard back", COALESCE(a.subs,0) AS "Answered surveys" FROM s LEFT JOIN a ON a.mm=s.mm ORDER BY s.mm`,
 levels:`WITH ${FACTS} SELECT lvl AS "Level", COUNT(*) AS "Properties", ${pct("COUNT(*)","SUM(COUNT(*)) OVER ()")} AS "% of active properties", COUNT(DISTINCT pg_id) AS "Owner accounts" FROM f GROUP BY 1 ORDER BY 1`,
  levels_sent:`WITH ${FACTS} SELECT lv.lvl AS "Level", COUNT(f.property_id) AS "Properties", lv.means AS "What it means" FROM ${LVDEF} LEFT JOIN f ON f.lvl=lv.lvl GROUP BY lv.lvl, lv.means ORDER BY 1`,
- owner_levels_sent:`WITH ${FACTS}, o AS (SELECT pg_id, MIN(lvl) best FROM f GROUP BY 1) SELECT lv.lvl AS "Level of its most active property", COUNT(o.pg_id) AS "Owner accounts", lv.means AS "What it means" FROM ${LVDEF} LEFT JOIN o ON o.best=lv.lvl GROUP BY lv.lvl, lv.means ORDER BY 1`,
+ owner_levels_sent:`WITH ${FACTS}, o AS (SELECT pg_id, MIN(lvl) best FROM f GROUP BY 1) SELECT lv.lvl AS "Highest level among its properties", COUNT(o.pg_id) AS "Owner accounts", lv.means AS "What it means" FROM ${LVDEF} LEFT JOIN o ON o.best=lv.lvl GROUP BY lv.lvl, lv.means ORDER BY 1`,
  never_props:`WITH ${FACTS} SELECT COUNT(*) FILTER (WHERE lvl='7 Never sent') AS "Properties that never sent a survey", ${pct("COUNT(*) FILTER (WHERE lvl='7 Never sent')","COUNT(*)")} AS "% of all active properties" FROM f`,
  never_owners:`WITH ${FACTS}, o AS (SELECT pg_id, MIN(lvl) best FROM f GROUP BY 1) SELECT COUNT(*) FILTER (WHERE best='7 Never sent') AS "Owner accounts that never sent a survey", ${pct("COUNT(*) FILTER (WHERE best='7 Never sent')","COUNT(*)")} AS "% of all owner accounts" FROM o`,
 owner_levels:`WITH ${FACTS}, o AS (SELECT pg_id, MIN(lvl) best FROM f GROUP BY 1)
- SELECT best AS "Level of its most active property", COUNT(*) AS "Owner accounts", ${pct("COUNT(*)","SUM(COUNT(*)) OVER ()")} AS "% of owner accounts" FROM o GROUP BY 1 ORDER BY 1`,
+ SELECT best AS "Highest level among its properties", COUNT(*) AS "Owner accounts", ${pct("COUNT(*)","SUM(COUNT(*)) OVER ()")} AS "% of owner accounts" FROM o GROUP BY 1 ORDER BY 1`,
 props:`WITH ${FACTS} SELECT f.pg_name AS "Property", COALESCE(NULLIF(TRIM(o.company_name),''), NULLIF(TRIM(o.owner_name),''), o.pg_name, f.pg_id) AS "Owner", lvl AS "Level", CASE WHEN wa_owner THEN 'WhatsApp + pop-up' ELSE 'Pop-up only' END AS "How tenants get it",
   f.sends30 AS "Sends, last 30 days", tenants_asked30 AS "Tenants asked", answered30 AS "Answered surveys", tenants_ans30 AS "Tenants answering", (last_ans AT TIME ZONE 'Asia/Kolkata')::date AS "Last answer"
  FROM f LEFT JOIN property o ON o.pg_id=f.pg_id AND o.pg_number=1 WHERE ever_sent ORDER BY lvl, answered30 DESC, sends30 DESC`,
@@ -83,7 +83,7 @@ daily:`WITH ${BASE},
  c AS (SELECT c.property_id, c.tenant_id, c.campaign_id, c.property_templates_id, CASE WHEN d.t IS NOT NULL AND o.t IS NOT NULL THEN '1 Daily one-question sends' ELSE '2 All other surveys' END kind
    FROM property_review_campaigns c JOIN base b ON b.property_id=c.property_id LEFT JOIN one o ON o.t=c.property_templates_id LEFT JOIN dly d ON d.t=c.property_templates_id WHERE c.created_at>=now()-interval '30 days'),
  r AS (SELECT DISTINCT r.tenant_id, r.property_review_campaigns_id cid FROM property_review_campaign_results r JOIN base b ON b.property_id=r.property_id WHERE r.created_at>=now()-interval '30 days')
- SELECT kind AS "Kind of send", COUNT(DISTINCT property_templates_id) AS "Surveys", COUNT(DISTINCT c.property_id) AS "Properties", COUNT(*) AS "Sends", ${pct("COUNT(*)","SUM(COUNT(*)) OVER ()")} AS "% of all sends", COUNT(DISTINCT (r.tenant_id, r.cid)) AS "Answered surveys",
+ SELECT kind AS "Kind of send", COUNT(DISTINCT property_templates_id) AS "Different surveys set up", COUNT(DISTINCT c.property_id) AS "Properties", COUNT(*) AS "Sends", ${pct("COUNT(*)","SUM(COUNT(*)) OVER ()")} AS "% of all sends", COUNT(DISTINCT (r.tenant_id, r.cid)) AS "Answered surveys",
   ${pct("COUNT(DISTINCT (r.tenant_id, r.cid))","SUM(COUNT(DISTINCT (r.tenant_id, r.cid))) OVER ()")} AS "% of all answered surveys", ROUND(100.0*COUNT(DISTINCT (r.tenant_id, r.cid))/NULLIF(COUNT(*),0),2) AS "Answered surveys per 100 sends"
  FROM c LEFT JOIN r ON r.tenant_id=c.tenant_id AND r.cid=c.campaign_id GROUP BY 1 ORDER BY 1`,
 guard:`WITH ${BASE},

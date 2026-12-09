@@ -81,7 +81,7 @@ const NEW = {
   chain: { name: "Tasks · The chain, step by step", display: "table", vs: {},
     sql: `WITH ${FACTS}, t AS (SELECT COUNT(*) np, COUNT(DISTINCT pg_id) no FROM f),
  st(ord, step, what, cond) AS (VALUES
-  (1,'1 Found it','The owner made at least one checklist (task template), on any of their properties','tpl'),
+  (1,'1 Made a checklist','The owner made at least one checklist (task template), on any of their properties','tpl'),
   (2,'2 Set up','This property has a task schedule, ever','set'),
   (3,'2b Running today','This property has a schedule switched on today','run'),
   (4,'3 Task rows created','RentOk created task rows for this property in the last 30 days. Not proof anyone got them: rows are made for inactive team members too','sent'),
@@ -100,7 +100,7 @@ const NEW = {
     sql: `WITH ${BASE}, ${TI} SELECT kind AS "Kind of task", COUNT(*) AS "Task rows created", COUNT(*) FILTER (WHERE submitted_at IS NOT NULL) AS "Submitted", ${pct("COUNT(*) FILTER (WHERE submitted_at IS NOT NULL)", "COUNT(*)")} AS "% submitted",
       COUNT(DISTINCT property_id) AS "Properties with rows created", COUNT(DISTINCT property_id) FILTER (WHERE submitted_at IS NOT NULL) AS "Properties with one submitted"
       FROM ti WHERE created_at>=now()-interval '30 days' GROUP BY 1 ORDER BY 2 DESC` },
-  trend: { name: "Tasks · Month by month: task rows created and submitted", display: "combo", vs: { "graph.dimensions": ["Month"], "graph.metrics": ["Task rows created", "Tasks submitted"], "graph.y_axis.auto_split": false, ...ax("Month (this month so far)", "Task rows") },
+  trend: { name: "Tasks · Month by month: task rows created and submitted", display: "table", vs: {},
     sql: `WITH ${BASE}, ${TI}, m AS (SELECT date_trunc('month', (created_at AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Kolkata') mm, COUNT(*) n FROM ti WHERE created_at>='2026-01-01' GROUP BY 1),
  d AS (SELECT date_trunc('month', (submitted_at AT TIME ZONE 'Asia/Kolkata')) mm, COUNT(*) n, COUNT(DISTINCT property_id) p FROM ti WHERE submitted_at>='2026-01-01' GROUP BY 1)
  SELECT to_char(m.mm,'Mon YYYY') || CASE WHEN m.mm=${M0} THEN ' (so far, ' || EXTRACT(day FROM ${NOW})::int || ' days)' ELSE '' END AS "Month", m.n AS "Task rows created", COALESCE(d.n,0) AS "Tasks submitted", COALESCE(d.p,0) AS "Properties that submitted a task" FROM m LEFT JOIN d ON d.mm=m.mm ORDER BY m.mm` },
@@ -111,7 +111,7 @@ const NEW = {
   levels: { name: "Tasks · Levels, properties", display: "table", vs: sfx("% of active properties", "%"),
     sql: `WITH ${FACTS} SELECT lv.lvl AS "Level", lv.means AS "What it means", COUNT(f.property_id) AS "Properties", ${pct("COUNT(f.property_id)", "SUM(COUNT(f.property_id)) OVER ()")} AS "% of active properties", COUNT(DISTINCT f.pg_id) AS "Owner accounts with a property at this level" FROM ${LVDEF} LEFT JOIN f ON f.lvl=lv.lvl GROUP BY 1,2 ORDER BY 1` },
   owner_levels: { name: "Tasks · Levels, owner accounts", display: "table", vs: {},
-    sql: `WITH ${FACTS}, o AS (SELECT pg_id, MIN(lvl) best FROM f GROUP BY 1) SELECT lv.lvl AS "Level of its most active property", COUNT(o.pg_id) AS "Owner accounts" FROM ${LVDEF} LEFT JOIN o ON o.best=lv.lvl GROUP BY 1 ORDER BY 1` },
+    sql: `WITH ${FACTS}, o AS (SELECT pg_id, MIN(lvl) best FROM f GROUP BY 1) SELECT lv.lvl AS "Highest level among its properties", COUNT(o.pg_id) AS "Owner accounts", lv.means AS "What it means" FROM ${LVDEF} LEFT JOIN o ON o.best=lv.lvl GROUP BY 1, 3 ORDER BY 1` },
   keep: { name: "Tasks · Do teams keep submitting tasks? By month of the first one", display: "table", vs: {},
     sql: `WITH ${BASE}, ${TI}, pm_ AS (SELECT DISTINCT property_id, date_trunc('month', (submitted_at AT TIME ZONE 'Asia/Kolkata')) mm FROM ti WHERE submitted_at IS NOT NULL),
  fst AS (SELECT property_id, MIN(mm) f FROM pm_ GROUP BY 1)
@@ -133,21 +133,21 @@ const NEW = {
  WHERE TRUE [[AND f.lvl = {{level}}]] ${OWNF("f.pg_id", "f.pg_name")} ORDER BY f.lvl, f.done30 DESC, COALESCE(act.n,0) DESC` },
   owners_lvl: { name: "Tasks · Which owners, at what level", display: "table", vs: {},
     sql: `WITH ${FACTS}, ${OWN}, ${PM}, ${ACTT}
- SELECT MAX(COALESCE(own.nm, f.pg_id)) AS "Owner", COALESCE(MAX(pm.nm),'not assigned') AS "Portfolio manager", MIN(f.lvl) AS "Level of its most active property",
-  COUNT(*) FILTER (WHERE f.ever_set) AS "Properties set up", COUNT(*) FILTER (WHERE f.lvl IN ('4 Stopped submitting 31 to 60 days ago','5 Stopped submitting over 60 days ago')) AS "Properties that stopped", COUNT(*) AS "Active properties", SUM(COALESCE(act.n,0)) AS "Active tenants",
+ SELECT MAX(COALESCE(own.nm, f.pg_id)) AS "Owner", COALESCE(MAX(pm.nm),'not assigned') AS "Portfolio manager", MIN(f.lvl) AS "Highest level among its properties",
+  COUNT(*) FILTER (WHERE f.ever_set) AS "Of them, set up", COUNT(*) FILTER (WHERE f.lvl IN ('4 Stopped submitting 31 to 60 days ago','5 Stopped submitting over 60 days ago')) AS "Of them, stopped submitting", COUNT(*) AS "Active properties", SUM(COALESCE(act.n,0)) AS "Active tenants",
   SUM(f.sent30) AS "Task rows created (30 days)", SUM(f.done30) AS "Tasks submitted (30 days)", ${IST("MAX(f.last_done)")} AS "Last task submitted"
  FROM f LEFT JOIN own ON own.pg_id=f.pg_id LEFT JOIN pm ON pm.pg_id=f.pg_id LEFT JOIN act ON act.property_id=f.property_id
  WHERE TRUE ${OWNF("f.pg_id", "f.pg_name")} GROUP BY f.pg_id HAVING TRUE [[AND MIN(f.lvl) = {{level}}]] ORDER BY MIN(f.lvl), SUM(f.done30) DESC, SUM(COALESCE(act.n,0)) DESC` },
   assets: { name: "Tasks · Assets: properties and assets", display: "table", vs: {},
     sql: `WITH ${BASE}, inv AS (SELECT i.id, i.property_id, i.created_at FROM inventory i JOIN base b ON b.property_id=i.property_id WHERE COALESCE(i.is_deleted,false)=false),
  lg AS (SELECT inv.property_id FROM asset_activity_log_map m JOIN inv ON inv.id=m.asset_id WHERE m.created_at>=now()-interval '30 days')
- SELECT v.k AS "Assets", v.p AS "Properties", v.n AS "Count" FROM (VALUES
+ SELECT v.k AS "What is counted", v.p AS "Properties", CASE WHEN v.o<3 THEN v.n END AS "Assets", CASE WHEN v.o=3 THEN v.n END AS "Changes logged" FROM (VALUES
   (1,'Have at least one asset',(SELECT COUNT(DISTINCT property_id) FROM inv),(SELECT COUNT(*) FROM inv)),
   (2,'Added an asset in the last 30 days',(SELECT COUNT(DISTINCT property_id) FROM inv WHERE created_at>=now()-interval '30 days'),(SELECT COUNT(*) FROM inv WHERE created_at>=now()-interval '30 days')),
   (3,'Asset changes logged in the last 30 days (created, status changed, moved to a room)',(SELECT COUNT(DISTINCT property_id) FROM lg),(SELECT COUNT(*) FROM lg))) v(o,k,p,n) ORDER BY v.o` },
   checklist: { name: "Tasks · Move-in checklist, last 30 days", display: "table", vs: {},
-    sql: `WITH ${BASE} SELECT COALESCE(c.checklist_type::text,'not set') AS "Checklist type", COUNT(*) FILTER (WHERE c.created_at>=now()-interval '30 days') AS "Started",
-  COUNT(*) FILTER (WHERE c.completed_at>=now()-interval '30 days') AS "Completed", COUNT(DISTINCT c.property_id) FILTER (WHERE c.created_at>=now()-interval '30 days' OR c.completed_at>=now()-interval '30 days') AS "Properties"
+    sql: `WITH ${BASE} SELECT COALESCE(c.checklist_type::text,'not set') AS "Checklist type", COUNT(*) FILTER (WHERE c.created_at>=now()-interval '30 days') AS "Started in the last 30 days",
+  COUNT(*) FILTER (WHERE c.completed_at>=now()-interval '30 days') AS "Completed in the last 30 days (started any time)", COUNT(DISTINCT c.property_id) FILTER (WHERE c.created_at>=now()-interval '30 days' OR c.completed_at>=now()-interval '30 days') AS "Properties"
  FROM tenant_checklist c JOIN base b ON b.property_id=c.property_id GROUP BY 1 ORDER BY 2 DESC` },
 };
 
@@ -158,13 +158,13 @@ const NOTE = {
   ex_done_pct: "Out of all active properties.", ex_power_pct: "Out of all active properties.",
   ex_tasks_pct: "Of the task rows RentOk created in the last 30 days, the share submitted so far. Rows are created by the schedule whether or not anyone gets or does them.",
   ex_lever: "Built from the same numbers as the rest of the page, so it updates with the data and the filter.",
-  chain: "Each step is counted on its own, not as a funnel: a property can submit a task from a schedule switched off since. Found it is counted by owner: a checklist belongs to the owner account, not one property. The % is of the active properties in the last column.",
+  chain: "Each step is counted on its own, not as a funnel: a property can submit a task from a schedule switched off since. Made a checklist is counted by owner: a checklist belongs to the owner account, not one property. The % is of the active properties in the last column.",
   kinds: "Why the roadmap's 62,329 tasks in 30 days and about 100 properties both hold: RentOk creates one task row per run, per room or team member, whether or not anyone gets or does it. Counted here for active properties only; most rows sit at properties outside them.",
-  trend: "Task rows RentOk created, against tasks submitted, by month (IST), among properties active today. Both lines are task rows on one scale. This month is not finished, so its bars are lower.",
+  trend: "Task rows RentOk created, against tasks submitted, by month (IST), among properties active today. A table, not a chart: rows created are hundreds of times the tasks submitted, so on one chart the submitted line is flat. This month is not finished, so its bars are lower.",
   weekly: "Active properties where a task was submitted each week (IST), weeks starting Monday. The last week is not finished, marked so far. The tasks submitted each week are in the table under it.",
-  weekly_tbl: "The same weeks in time order: properties, and tasks submitted. One tenant or task counts once per week.",
+  weekly_tbl: "The chart's weeks as numbers, plus tasks submitted each week: more tasks with the same number of properties means the same teams did more.",
   levels: "Every active property gets one level, explained in the second column. An owner with properties at several levels is counted in each, so the owner column does not add up to the owner table beside it.",
-  owner_levels: "Each owner account counted once, at the level of its most active property. Levels are explained in the table beside it.",
+  owner_levels: "Each owner account counted once, at the highest level any of its properties reaches (level 1 is the highest). Each level's meaning is in the last column.",
   keep: "Properties grouped by the month their first task was submitted. Submitted again the month after = at least one task submitted in the next calendar month. A month that has not closed shows 'not measurable yet'.",
   act_nodone: "Owner checklist running, task rows created in the last 30 days, nothing submitted. Task rows created counts every kind, room cleaning included. Suggested action: check the team gets the WhatsApp link, and reassign. Top 15 owners by rows created.",
   act_rc: "Daily room cleaning switched on, no cleaning task submitted in 30 days. Suggested action: check the flow with the owner; daily room cleaning almost never gets done today, so this is likely a product problem. Top 15 owners.",
@@ -172,8 +172,8 @@ const NOTE = {
   act_tpl: "The owner made a checklist, and this property never got a schedule. Suggested action: help set up the first schedule. Top 15 owners.",
   act_paid: "Paid plan, 50 or more active tenants, no checklist and no schedule. Suggested action: show them Tasks. Top 15 owners.",
   props: "Every active property, with its level and next action. Pick a level in the Level filter to get a working list, for example 7 Never set up. Sorted by level, then by tasks submitted. Metabase shows the first 2,000 rows here; download the card (the arrow at its top right) for all of them.",
-  owners_lvl: "The same, one row per owner account. Level of its most active property is the owner's level; Properties that stopped shows the ones behind it that stopped submitting. The Level filter picks owners by the level of their most active property.",
-  assets: "Assets are a separate feature, not counted in the levels. Count = assets in rows 1 and 2, logged changes in row 3.",
+  owners_lvl: "The same, one row per owner account. The owner's level is the highest level any of its properties reaches (level 1 is the highest); Of them, stopped submitting shows the ones behind it that stopped submitting. The Level filter picks owners by the highest level any of their properties reaches.",
+  assets: "Assets are a separate feature, not counted in the levels.",
   checklist: "The tenant move-in checklist, a separate feature, not counted in the levels. No move-out checklist has ever been saved, so only move-in shows.",
 };
 
@@ -194,9 +194,11 @@ const layout = [
 
 **The goal:** every active property uses Tasks. Active = Rs 100 or more collected in the last 90 days.
 
-**The headline:** active properties where at least one task was submitted through the task link in the last 30 days. The link needs no login, so who submitted it is not checked yet. RentOk creates task rows by itself on every run, so rows created do not count.
+**The headline:** active properties where at least one task was submitted through the task link in the last 30 days. Rows RentOk creates by itself do not count.
 
-**How to read this page:** each heading is a question. Each card's note (the i next to its title) says what it counts. Words are in the glossary at the bottom. Counts cover the 30 days up to now unless a card says otherwise; months and weeks are IST. History is counted among properties active today. The Sales Hub filter changes every card. The Level filter changes only the two tables under *Which properties and owners*. Type part of an owner or property name in **Owner or property** to narrow the lists under *Who should we act on* and *Which properties and owners*. The property table there holds every active property: pick a level to get a working list.`, 5),
+**How to read this page:** each heading is a question, and the i beside a card says what it counts. Counts are for the last 30 days unless the card says otherwise.
+
+**Filters:** Sales Hub changes every card. Level and Owner or property change only the lists of owners and properties.`, 5),
   H("At a glance"),
   K("ex_done", 8, 3), K("ex_power", 8, 3), K("ex_tasks", 8, 3), K("ex_done_pct", 8, 1), K("ex_power_pct", 8, 1), K("ex_tasks_pct", 8, 1), K("ex_lever", 24, 4),
   H("1. Where are we against the goal?"),
@@ -218,16 +220,16 @@ const layout = [
   H("8. Assets and the move-in checklist (not counted in the levels)"),
   K("assets", 12, 4), K("checklist", 12, 4),
   H("9. What this page cannot show yet"),
-  T(`- **Found it, per property:** no app or web event fires when an owner opens Tasks or makes a checklist. An engineering fix is filed (rentok-backend #8741).
+  T(`- **Opened Tasks, per property:** no app or web event fires when an owner opens Tasks or makes a checklist. An engineering fix is filed (rentok-backend #8741).
 - **Tasks never expire:** a task nobody does stays pending forever, so counts of pending tasks keep growing. An engineering fix is filed (#8740).
 - **Room cleaning:** 402,233 rows made ever, 46 completed. An engineering fix is filed (#8739).
 - **Proof:** the task link needs no login and the answers, the team member and the location are taken as sent. An engineering fix is filed (#8738).
 - **Reviewed:** the owner cannot approve or reject a completed task; the fields exist but are never filled. Needs a product decision (#8742).`, 4),
   H("Words on this page"),
   T(`- **Active property:** Rs 100 or more collected in the last 90 days, from RentOk's list of active properties. Test, deleted and locked properties, the demo property and RentOk's own plans account are left out.
-- **Owner account:** one owner's RentOk sign-up, holding all their properties. An owner account takes the level of its most active property.
+- **Owner account:** one owner's RentOk sign-up, holding all their properties. An owner account takes the highest level any of its properties reaches (level 1 is the highest).
 - **Checklist:** a task template the owner makes. **Schedule:** when it runs (one time, daily, weekly, monthly) and for whom.
-- **Task row (created):** one task RentOk creates for one team member or room on one run. Active team members get it as a WhatsApp link; inactive ones still get a row but no message. **Submitted / completed:** someone sent the task in through its link. The link needs no login, so who sent it is not checked.
+- **Task row (created):** one task RentOk creates for one team member or room on one run. Active team members get it as a WhatsApp link; inactive ones still get a row but no message. **Submitted:** someone sent the task in through its link (the app calls this completed). The link needs no login, so who sent it is not checked.
 - **Levels:** each level's name says what it means. **Submitting in 3 of the last 4 months:** tasks submitted in 3 of the last 4 calendar months, one of them in the last 30 days; one month can be missed. **Submitting in 2 of the last 4 months:** the last 30 days and one more of the last 4 months. **Submitting in the last 30 days only:** the last 30 days and no other month. **Stopped submitting 31 to 60 days ago** and **over 60 days ago:** when the last task was submitted. **Set up, never done:** a schedule, no task ever completed. **Never set up:** no schedule.
 - **Daily room cleaning:** a built-in daily schedule that makes one cleaning task per room each day.`, 7),
 ];
@@ -236,6 +238,8 @@ NEW.weekly_tbl = { name: NEW.weekly.name.replace(/·.*/, "· Week by week, the n
 const sqlOf = (k) => NEW[k]?.sql;
 const LEVELS = ["1 Submitting in 3 of the last 4 months", "2 Submitting in 2 of the last 4 months", "3 Submitting in the last 30 days only", "4 Stopped submitting 31 to 60 days ago", "5 Stopped submitting over 60 days ago", "6 Set up, never done", "7 Never set up"];
 const SH = ["Any Sales Hub account", "Paid plan running today", "Not in Sales Hub"];
+// one sentence per row: a Metabase table cell does not wrap, so a long sentence was cut off on the dashboard
+NEW.ex_lever.sql = `SELECT s AS "What this means, and the biggest lever" FROM (${NEW.ex_lever.sql}) z, regexp_split_to_table(z."What this means, and the biggest lever", '(?<=\\.) ') s`;
 module.exports = {
   dashboardId: Number(require("./built.json").did), tabName: "Tasks", NEW, NOTE, TITLE, layout, sqlOf,
   PARAMS: { saleshub: "saleshub_param", level: "level_param", owner: "owner_param" },

@@ -32,8 +32,8 @@ module.exports = (S) => {
     ex_tenants_pct: { name: "Reviews · share of tenants answered", display: "scalar", vs: { column_settings: { [JSON.stringify(["name", "of active tenants"])]: { suffix: "% of active tenants" } } },
       sql: `WITH ${BASE}, ${S.Q._NOTICE}, ${ACT_T} SELECT ROUND(100.0*(SELECT COUNT(DISTINCT r.tenant_id) FROM property_review_campaign_results r JOIN base b ON b.property_id=r.property_id LEFT JOIN ncid n_ ON n_.campaign_id=r.property_review_campaigns_id JOIN tenant tt ON tt.id=r.tenant_id AND tt.status=1 AND tt.property_id=r.property_id WHERE n_.campaign_id IS NULL AND r.created_at >= now()-interval '30 days')/NULLIF((SELECT n FROM act),0),2) AS "of active tenants"` },
     ex_lever: { name: "Reviews · What this means, and the biggest lever", display: "table", vs: {},
-      sql: `SELECT CASE WHEN COALESCE(SUM(x."Properties sending") FILTER (WHERE x."How tenants get the survey" LIKE 'WhatsApp%'),0)=0 THEN 'None of the ' || COALESCE(SUM(x."Properties sending"),0) || ' properties that asked tenants in the last 30 days has survey WhatsApp, so tenants only see the app pop-up, where ' || COALESCE(MAX(x."% of tenants asked who answered") FILTER (WHERE x."How tenants get the survey" LIKE 'App%'),0) || '% answer. Biggest lever: switch on survey WhatsApp.' ELSE 'Tenants answer on WhatsApp (' || COALESCE(MAX(x."% of tenants asked who answered") FILTER (WHERE x."How tenants get the survey" LIKE 'WhatsApp%'),0) || '%) but rarely on the app pop-up ('
-        || COALESCE(MAX(x."% of tenants asked who answered") FILTER (WHERE x."How tenants get the survey" LIKE 'App%'),0) || '%). Only ' || COALESCE(SUM(x."Properties sending") FILTER (WHERE x."How tenants get the survey" LIKE 'WhatsApp%'),0)
+      sql: `SELECT CASE WHEN COALESCE(SUM(x."Properties sending") FILTER (WHERE x."How tenants get the survey" LIKE 'WhatsApp%'),0)=0 THEN 'None of the ' || COALESCE(SUM(x."Properties sending"),0) || ' properties that asked tenants in the last 30 days has survey WhatsApp, so tenants only see the app pop-up, where ' || COALESCE(MAX(x."% of tenants asked who answered") FILTER (WHERE x."How tenants get the survey" LIKE 'App%'),0) || '% answer. Biggest lever: switch on survey WhatsApp.' ELSE COALESCE(MAX(x."% of tenants asked who answered") FILTER (WHERE x."How tenants get the survey" LIKE 'WhatsApp%'),0) || '% of tenants asked by WhatsApp answered, against '
+        || COALESCE(MAX(x."% of tenants asked who answered") FILTER (WHERE x."How tenants get the survey" LIKE 'App%'),0) || '% of tenants asked only by the app pop-up. Only ' || COALESCE(SUM(x."Properties sending") FILTER (WHERE x."How tenants get the survey" LIKE 'WhatsApp%'),0)
         || ' of ' || COALESCE(SUM(x."Properties sending"),0) || ' properties that asked tenants in the last 30 days have WhatsApp. Biggest lever: switch on survey WhatsApp for the rest.' END AS "What this means, and the biggest lever"
         FROM (${S.Q.reach}) x` },
     ex_power_all: { name: "Reviews · 3 of 4 months, with daily notices", display: "scalar", vs: { column_settings: { [JSON.stringify(["name", "with daily notices"])]: { suffix: " with daily notices" } } },
@@ -68,7 +68,7 @@ module.exports = (S) => {
     owners_lvl: { name: "Reviews · Which owners, at what level", display: "table", vs: {},
       sql: `WITH ${FACTS}, ${OWN}, ${PM},
  act AS (SELECT t.property_id, COUNT(*) n FROM tenant t JOIN base b ON b.property_id=t.property_id WHERE t.status=1 GROUP BY 1)
- SELECT MAX(COALESCE(own.nm, f.pg_id)) AS "Owner", COALESCE(MAX(pm.nm),'not assigned') AS "Portfolio manager", MIN(f.lvl) AS "Level of its most active property", COUNT(*) FILTER (WHERE f.ever_sent AND f.lvl >= '4') AS "Properties not hearing back now",
+ SELECT MAX(COALESCE(own.nm, f.pg_id)) AS "Owner", COALESCE(MAX(pm.nm),'not assigned') AS "Portfolio manager", MIN(f.lvl) AS "Highest level among its properties", COUNT(*) FILTER (WHERE f.ever_sent AND f.lvl >= '4') AS "Properties not hearing back now",
   COUNT(*) FILTER (WHERE f.ever_sent) AS "Properties that ever sent", COUNT(*) AS "Active properties", SUM(COALESCE(act.n,0)) AS "Active tenants",
   SUM(f.tenants_asked30) AS "Tenants asked (30 days)", SUM(f.tenants_ans30) AS "Tenants answered (30 days)", ${IST("MAX(f.last_ans)")} AS "Last answer"
  FROM f LEFT JOIN own ON own.pg_id=f.pg_id LEFT JOIN pm ON pm.pg_id=f.pg_id LEFT JOIN act ON act.property_id=f.property_id
@@ -82,8 +82,8 @@ module.exports = (S) => {
     ex_heard_pct: "Out of all active properties.", ex_power_pct: "Out of all active properties.", ex_tenants_pct: "Active tenants who answered in the last 30 days, out of all active tenants at active properties. Tenants who have moved out are left out of both sides.",
     ex_lever: "Built from the WhatsApp vs pop-up numbers under How are tenants asked, so it updates with the data and the filter.",
     tenants30: "Only active tenants at properties that sent at least one survey in the last 30 days. Asked = got at least one survey in the last 30 days. Asked, and answered plus Asked, no answer = Asked at least once; Asked plus Not asked = All active tenants.",
-    props: "Every active property, with its level and next action. Metabase shows the first 2,000 rows here; download the card (the arrow at its top right) for all of them. Use the Level filter at the top to list one level, for example 1 Heard back in 3 of the last 4 months, or 7 Never sent for the working list. Asked, no answer = tenants asked in the last 30 days who answered nothing in that time.",
-    owners_lvl: "The same, one row per owner account. An owner takes the level of its most active property, so Properties not hearing back now shows the weaker ones behind it. The Level filter picks owners by the level of their most active property.",
+    props: "Every active property, with its level and next action. Metabase shows the first 2,000 rows here; download the card (the arrow at its top right) for all of them. Use the Level filter at the top to list one level, for example 1 Heard back in 3 of the last 4 months, or 7 Never sent for the working list. Asked, no answer = tenants asked in the last 30 days who answered nothing in that time. Tenants asked counts everyone asked in 30 days, including tenants who have since moved out, so it can be more than Active tenants.",
+    owners_lvl: "The same, one row per owner account. An owner takes the highest level any of its properties reaches (level 1 is the highest), so Properties not hearing back now shows the weaker ones behind it. The Level filter picks owners by the highest level any of their properties reaches.",
   });
   Object.assign(TITLE, {
     ex_heard: "Properties hearing from tenants (30 days)", ex_power: "Properties hearing from tenants in 3 of the last 4 months", ex_tenants: "Tenants who answered (30 days)",
@@ -97,7 +97,7 @@ module.exports = (S) => {
   const K = (card, w, h) => ({ card, w, h }); const H = (t) => ({ text: `## ${t}`, w: 24, h: 1 });
   const L = S.layout; const i1 = L.findIndex((x) => x.text === "## 1. Where are we against the goal?");
   // executive block replaces the five scalars of section 1
-  const exec = [{ text: "## At a glance", w: 24, h: 1 }, K("ex_power", 8, 3), K("ex_heard", 8, 3), K("ex_tenants", 8, 3), K("ex_power_pct", 8, 1), K("ex_heard_pct", 8, 1), K("ex_tenants_pct", 8, 1), K("ex_power_all", 8, 1), K("ex_heard_all", 8, 1), K("ex_tenants_all", 8, 1), K("ex_lever", 24, 2)];
+  const exec = [{ text: "## At a glance", w: 24, h: 1 }, K("ex_power", 8, 3), K("ex_heard", 8, 3), K("ex_tenants", 8, 3), K("ex_power_pct", 8, 1), K("ex_heard_pct", 8, 1), K("ex_tenants_pct", 8, 1), K("ex_power_all", 8, 1), K("ex_heard_all", 8, 1), K("ex_tenants_all", 8, 1), K("ex_lever", 24, 3)];
   const j = L.findIndex((x) => x.card === "chain");
   L.splice(i1, j - i1, ...exec, H("1. Where are we against the goal?"));
   const i5 = L.findIndex((x) => x.text === "## 6. What are tenants saying, and does it help the owner?");
@@ -105,4 +105,6 @@ module.exports = (S) => {
   const ip = L.findIndex((x) => x.card === "props"); L.splice(ip, 1);
   const i8 = L.findIndex((x) => x.text?.startsWith("## 10."));
   L.splice(i8, 0, H("9. Which properties and owners, at what level"), K("props", 24, 10), K("owners_lvl", 24, 10));
+  // one sentence per row: a Metabase table cell does not wrap, so a long sentence was cut off on the dashboard
+  S.NEW.ex_lever.sql = `SELECT s AS "What this means, and the biggest lever" FROM (${S.NEW.ex_lever.sql}) z, regexp_split_to_table(z."What this means, and the biggest lever", '(?<=\\.) ') s`;
 };

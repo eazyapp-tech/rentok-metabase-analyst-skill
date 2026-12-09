@@ -66,7 +66,7 @@ window.AD = (() => {
   }
 
   function lever(el) { const rows = rowsOf('ex_lever'); if (!rows || !rows.length) return wait(el, 'ex_lever'); el.classList.remove('dash-skeleton');
-    const c = cols('ex_lever'), s = document.createElement('span'); s.textContent = cell(rows[0][c[0]]); s.dataset.source = 'ex_lever'; s.dataset.field = c[0]; s.dataset.row = '0'; el.replaceChildren(s); }
+    const c = cols('ex_lever'), s = document.createElement('span'); s.textContent = rows.map((r) => cell(r[c[0]])).join(' '); s.dataset.source = 'ex_lever'; s.dataset.field = c[0]; s.dataset.row = '0'; el.replaceChildren(s); }
   function updated(el) { const s = snap(); if (s.status !== 'ok') return wait(el, 'snapshot'); el.classList.remove('dash-skeleton');
     el.textContent = `${d3.timeFormat('%d %b %Y, %I:%M %p')(new Date(s.data.at))} (your time), after ${s.data.checks.length} checks passed`; }
   // one card's rows as objects, in the card's own column order (used by every calc in cards.js)
