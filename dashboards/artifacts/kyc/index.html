@@ -1,0 +1,86 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<style>
+.ad { font-family: var(--font-anthropic-sans); color: var(--color-fg); display: grid; gap: var(--cds-gap-lg); max-width: 1200px; }
+.ad h1 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0 0 var(--cds-gap-sm); }
+.ad h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: var(--cds-gap-lg) 0 0; }
+.ad h3 { font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); margin: 0 0 var(--cds-gap-xs); }
+.ad-lead { font-size: var(--cds-font-size-heading); line-height: 1.4; margin: 0 0 var(--cds-gap-sm); }
+.ad-meta, .ad-note { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin: 0 0 var(--cds-gap-sm); }
+.ad-text p, .ad-text li, header p, header li { line-height: 1.5; max-width: 75ch; }
+.ad-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--cds-gap-md); }
+.ad-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); min-width: 0; }
+.ad-label { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin-bottom: var(--cds-gap-xs); }
+.ad-big { font-family: var(--font-anthropic-serif); font-size: var(--cds-font-size-title); font-variant-numeric: tabular-nums; }
+.ad-prev { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+.ad-scroll { overflow-x: auto; max-height: 560px; overflow-y: auto; }
+.ad-table { border-collapse: collapse; width: 100%; font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; }
+.ad-table th { text-align: left; color: var(--color-fg-muted); font-weight: var(--cds-font-weight-medium); position: sticky; top: 0; background: var(--color-panel); }
+.ad-table th, .ad-table td { padding: 6px 8px; border-bottom: 1px solid var(--color-border-line); vertical-align: top; }
+.ad-table td.num { text-align: right; white-space: nowrap; }
+.ad-tablebox { min-height: 40px; }
+.ad-chartbox { position: relative; min-height: 0; margin-bottom: var(--cds-gap-sm); }
+.ad-chart { position: relative; }
+.ad-axis text { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); }
+.ad-axis path, .ad-axis line { stroke: var(--cds-chart-axis); }
+.ad-tip { position: absolute; top: 0; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: 6px 8px; font-size: var(--cds-font-size-caption); pointer-events: none; min-width: 140px; }
+.ad-legend { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); font-size: var(--cds-font-size-caption); color: var(--cds-text-secondary); }
+.ad-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+.ad-more { font: inherit; background: none; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: 2px 8px; cursor: pointer; color: var(--color-fg); }
+@media print { .ad-scroll { max-height: none; } }
+</style>
+<div class="ad">
+<header id="top"><h1>KYC: are tenants at every property verified?</h1>
+<p class="ad-lead dash-skeleton" data-draw="lever">—</p>
+<p class="ad-meta">Numbers as of <span class="dash-skeleton" data-draw="updated" data-source="snapshot">—</span>. Refreshed every morning at 8 AM IST from production. Filters (Sales Hub, level, owner search) and full lists are on the <a href="https://metabase.rentok.com/dashboard/266" target="_blank" rel="noopener">Metabase dashboard</a>.</p>
+<p><strong>The goal:</strong> &quot;all the property and all the tenants should be KYC-verified as much as possible. That is our biggest source of revenue.&quot; So two goals: every active property verifies its tenants, and every active tenant is verified. Active = Rs 100 or more collected in the last 90 days.</p>
+<p><strong>The headline:</strong> active properties that verified a tenant in the last 30 days. New tenants not verified are where the money is.</p>
+<p><strong>Filters:</strong> Sales Hub changes every card. Level and Owner or property change only the lists of owners and properties.</p><p><strong>How to read this page:</strong> each heading is a question, and the line under each card title says what it counts. Counts cover the 30 days up to now unless a card says otherwise; months and weeks are IST. Point at a chart for its numbers, and open Sources to see any card's rows.</p>
+</header>
+<h2 id="at-a-glance-four-steps-each-with-its-own">At a glance: four steps, each with its own time window</h2>
+<div class="ad-kpis">
+<div class="ad-card" id="st_on"><div class="ad-label">Today: KYC switched on</div><div class="dash-skeleton" data-draw="st_on" data-source="st_on" data-fetchpriority="high">—</div></div>
+<div class="ad-card" id="ex_props"><div class="ad-label">Last 30 days: verified a tenant</div><div class="dash-skeleton" data-draw="ex_props" data-source="ex_props" data-fetchpriority="high">—</div></div>
+<div class="ad-card" id="st_new"><div class="ad-label">Last 30 days: verified a new tenant</div><div class="dash-skeleton" data-draw="st_new" data-source="st_new" data-fetchpriority="high">—</div></div>
+<div class="ad-card" id="ex_power"><div class="ad-label">Last 4 months: verified in 3 of them</div><div class="dash-skeleton" data-draw="ex_power" data-source="ex_power" data-fetchpriority="high">—</div></div>
+<div class="ad-card" id="st_on_pct"><div class="ad-label">of active properties</div><div class="dash-skeleton" data-draw="st_on_pct" data-source="st_on_pct" data-fetchpriority="high">—</div></div>
+<div class="ad-card" id="ex_props_pct"><div class="ad-label">of active properties</div><div class="dash-skeleton" data-draw="ex_props_pct" data-source="ex_props_pct" data-fetchpriority="high">—</div></div>
+<div class="ad-card" id="st_new_pct"><div class="ad-label">of active properties</div><div class="dash-skeleton" data-draw="st_new_pct" data-source="st_new_pct" data-fetchpriority="high">—</div></div>
+<div class="ad-card" id="ex_power_pct"><div class="ad-label">of active properties</div><div class="dash-skeleton" data-draw="ex_power_pct" data-source="ex_power_pct" data-fetchpriority="high">—</div></div>
+<div class="ad-card" id="ex_ten"><div class="ad-label">Today: tenants staying who are verified</div><div class="dash-skeleton" data-draw="ex_ten" data-source="ex_ten" data-fetchpriority="high">—</div></div>
+</div>
+<section class="ad-card ad-wide" id="ex_lever"><h3>What this means, and the biggest lever</h3><p class="ad-note">Built from the same numbers as the rest of the page, so it updates with the data and the filter.</p>
+<div class="dash-skeleton ad-tablebox" data-draw="ex_lever" data-source="ex_lever">—</div></section>
+<div class="ad-kpis">
+<div class="ad-card" id="ex_ten_pct"><div class="ad-label">of tenants staying today</div><div class="dash-skeleton" data-draw="ex_ten_pct" data-source="ex_ten_pct" data-fetchpriority="high">—</div></div>
+</div>
+<section class="ad-card ad-wide" id="ex_mi"><h3>New tenants (30 days): verified, and money left</h3><p class="ad-note">Tenants whose joining date is in the last 30 days (still staying or already left), and how many have passed a KYC check (before or after joining). Each unverified tenant is one Aadhaar check not sold, valued at the average Rs 49 a credit actually paid.</p>
+<div class="dash-skeleton ad-tablebox" data-draw="ex_mi" data-source="ex_mi">—</div></section>
+<h2 id="1-revenue-last-30-days-in-rs">1. Revenue, last 30 days, in Rs</h2>
+<section class="ad-card ad-wide" id="rev_now"><h3>Revenue, last 30 days: cash received and what is not earned yet</h3><p class="ad-note">Everything in Rs, for the last 30 days only. Cash received is money that came in: KYC packs the RentOk team sold through Sales Hub (these packs can include stamp papers and police verification; the next row is KYC Credits alone), and KYC Credits owners bought in the app. Credits the RentOk team adds by hand are paid through those Sales Hub bills, so they are not valued again here. The last three rows are estimates at the average Rs 49 a credit actually paid, not cash: what the checks run are worth, and what new tenants not verified would have earned. Based on says what each row counts.</p>
+<div class="dash-skeleton ad-tablebox" data-draw="rev_now" data-source="rev_now">—</div></section>
+<h2 id="2-is-it-growing">2. Is it growing?</h2>
+<section class="ad-card ad-wide" id="weekly"><h3>Week by week: properties verifying a tenant</h3><p class="ad-note">Active properties where a tenant was verified each week (IST), weeks starting Monday. The last week is not finished, marked so far. The tenants verified each week are in the table under it.</p>
+<div class="ad-chartbox" data-draw="weekly-chart" data-source="weekly"></div>
+<div class="dash-skeleton ad-tablebox" data-draw="weekly" data-source="weekly" data-fetchpriority="low">—</div></section>
+<h2 id="3-who-should-we-act-on-most-tenants-to-v">3. Who should we act on? (most tenants to verify first)</h2>
+<div class="ad-text"><p>Four lists, one row per owner account, ranked by tenants not verified. Every tenant not verified is one KYC Credit RentOk can sell. Each title ends with the suggested action. <strong>Portfolio manager</strong> comes from Sales Hub; &quot;not assigned&quot; means Sales Hub names none. An owner can be in more than one list.</p></div>
+<section class="ad-card ad-wide" id="act_credits"><h3>No KYC Credits left, tenants moving in: top up</h3><p class="ad-note">The owner account has no KYC Credits left, and tenants moved in during the last 30 days. Suggested action: top up, or sell a pack. Ranked by new tenants not verified. Rs not earned = new tenants not verified x Rs 49.</p>
+<div class="dash-skeleton ad-tablebox" data-draw="act_credits" data-source="act_credits">—</div></section>
+<section class="ad-card ad-wide" id="act_never"><h3>KYC switched on, never verified: show how tenants verify</h3><p class="ad-note">KYC switched on in the property settings, tenants living there, nobody ever verified. Suggested action: show the owner how tenants verify. Ranked by tenants not verified.</p>
+<div class="dash-skeleton ad-tablebox" data-draw="act_never" data-source="act_never">—</div></section>
+<section class="ad-card ad-wide" id="act_slip"><h3>Used to verify, stopped: call and restart</h3><p class="ad-note">Tenants were verified before, nobody in the last 31 days or more. Suggested action: call, check credits and the setting. Ranked by tenants not verified.</p>
+<div class="dash-skeleton ad-tablebox" data-draw="act_slip" data-source="act_slip">—</div></section>
+<section class="ad-card ad-wide" id="act_low"><h3>Most new tenants not verified: remind at move-in (most unverified first)</h3><p class="ad-note">Verified a tenant in the last 30 days, but fewer than a quarter of the 4 or more new tenants are verified. Suggested action: remind the manager to verify at move-in. Ranked by new tenants not verified.</p>
+<div class="dash-skeleton ad-tablebox" data-draw="act_low" data-source="act_low">—</div></section>
+<h2 id="4-every-active-property-its-level-and-ne">4. Every active property, its level and next action</h2>
+<section class="ad-card ad-wide" id="props"><h3>Every active property, its level and next action</h3><p class="ad-note">Every active property, with its level and next action. Sorted by level, then most tenants not verified. Pick a level in the Level filter to get a working list. KYC Credits left 0 = none left; the record sometimes shows more checks than credits, shown as 0. Metabase shows the first 2,000 rows here; download the card (the arrow at its top right) for all of them.</p>
+<div class="dash-skeleton ad-tablebox" data-draw="props" data-source="props">—</div></section>
+<h2 id="5-what-this-page-cannot-show-yet">5. What this page cannot show yet</h2>
+<div class="ad-text"><ul><li><strong>Who ran the check, tenant or manager:</strong> not recorded on the check.</li><li><strong>Credits added by the RentOk team:</strong> their cash is in the Sales Hub KYC bills (under Revenue), but a bill does not say how many credits it holds, so credits used are valued at the average price actually paid, Rs 49 a credit.</li><li><strong>What the tenant app shows at 0 credits,</strong> and whether a failed check uses a credit: not checked yet.</li><li><strong>Older data:</strong> some tenants are marked Aadhaar verified with no check on record. They are counted as not verified.</li><li><strong>Not in this dashboard:</strong> online stamping and police verification (sold in KYC packs; the <a href="https://metabase.rentok.com/dashboard/267" target="_blank" rel="noopener">Add-ons dashboard</a> has them), KYC for each party on an agreement, and staff KYC.</li></ul></div>
+<h2 id="words-on-this-page">Words on this page</h2>
+<div class="ad-text"><ul><li><strong>Active property:</strong> Rs 100 or more collected in the last 90 days, from RentOk's list of active properties. Test, deleted and locked properties, the demo property and RentOk's own plans account are left out.</li><li><strong>Verified:</strong> the tenant passed a KYC check. <strong>eKYC:</strong> Aadhaar OTP (the code goes to the phone linked to the tenant's Aadhaar), Aadhaar through DigiLocker, Aadhaar e-sign or PAN OTP.</li><li><strong>KYC Credits:</strong> one Aadhaar check. Credits belong to the owner account. Every new property comes with 5 free. In-app list price Rs 99; the RentOk team sells them outside the app, at an average Rs 49. Money on this page uses the average Rs 49.</li><li><strong>Moved in / new tenant:</strong> a tenant whose joining date is in the last 30 days, still staying or already left. <strong>Money left on the table:</strong> new tenants not verified, at the average Rs 49 each. <strong>Blocked:</strong> of those, the ones at owners with no credits left.</li><li><strong>Owner account:</strong> one owner's RentOk sign-up, holding all their properties. An owner account takes the best level any of its properties reaches (level 1 is best), so one strong property can hide weaker ones behind it.</li><li><strong>Levels:</strong> each level's name says what it means. <strong>Verifying in 3 of the last 4 months:</strong> tenants verified in 3 of the last 4 calendar months, one of them in the last 30 days; one month can be missed. <strong>Verifying in 2 of the last 4 months:</strong> the last 30 days and one more of the last 4 months. <strong>Verifying in the last 30 days only:</strong> the last 30 days and no other month. <strong>Stopped verifying 31 to 60 days ago</strong> and <strong>over 60 days ago:</strong> when the last tenant was verified. <strong>On, never verified:</strong> KYC setting on, nobody ever verified. <strong>Switched off, never verified:</strong> KYC setting off and nobody ever verified.</li><li><strong>Long stay only / short stay only:</strong> the property asks for KYC only from tenants on long stays, or only from tenants on short stays. <strong>All tenants:</strong> from everyone.</li></ul></div>
+<footer class="ad-note">Every number comes from one file of the Metabase cards above, saved each morning after the dashboard's checks pass (sums agree, filters list what they say, counts match the tables). If a check fails, the file is not replaced and the date above stays old. Open Sources to see each card's rows.</footer>
+</div>
+<script src="lib.js"></script>
+<script src="cards.js"></script>

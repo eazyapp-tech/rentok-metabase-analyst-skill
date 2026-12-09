@@ -1,0 +1,17 @@
+{
+ "feature": "addons",
+ "did": 267,
+ "title": "Add-ons: which paid add-ons do owners use, and what do they bring in?",
+ "metabase": "https://metabase.rentok.com/dashboard/267",
+ "keys": [
+  "ex_sh",
+  "ex_fees",
+  "ex_accts",
+  "money",
+  "fees",
+  "month",
+  "use",
+  "per_tenant",
+  "act"
+ ]
+}

@@ -1,0 +1,70 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<style>
+.ad { font-family: var(--font-anthropic-sans); color: var(--color-fg); display: grid; gap: var(--cds-gap-lg); max-width: 1200px; }
+.ad h1 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0 0 var(--cds-gap-sm); }
+.ad h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: var(--cds-gap-lg) 0 0; }
+.ad h3 { font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); margin: 0 0 var(--cds-gap-xs); }
+.ad-lead { font-size: var(--cds-font-size-heading); line-height: 1.4; margin: 0 0 var(--cds-gap-sm); }
+.ad-meta, .ad-note { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin: 0 0 var(--cds-gap-sm); }
+.ad-text p, .ad-text li, header p, header li { line-height: 1.5; max-width: 75ch; }
+.ad-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--cds-gap-md); }
+.ad-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); min-width: 0; }
+.ad-label { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin-bottom: var(--cds-gap-xs); }
+.ad-big { font-family: var(--font-anthropic-serif); font-size: var(--cds-font-size-title); font-variant-numeric: tabular-nums; }
+.ad-prev { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+.ad-scroll { overflow-x: auto; max-height: 560px; overflow-y: auto; }
+.ad-table { border-collapse: collapse; width: 100%; font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; }
+.ad-table th { text-align: left; color: var(--color-fg-muted); font-weight: var(--cds-font-weight-medium); position: sticky; top: 0; background: var(--color-panel); }
+.ad-table th, .ad-table td { padding: 6px 8px; border-bottom: 1px solid var(--color-border-line); vertical-align: top; }
+.ad-table td.num { text-align: right; white-space: nowrap; }
+.ad-tablebox { min-height: 40px; }
+.ad-chartbox { position: relative; min-height: 0; margin-bottom: var(--cds-gap-sm); }
+.ad-chart { position: relative; }
+.ad-axis text { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); }
+.ad-axis path, .ad-axis line { stroke: var(--cds-chart-axis); }
+.ad-tip { position: absolute; top: 0; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: 6px 8px; font-size: var(--cds-font-size-caption); pointer-events: none; min-width: 140px; }
+.ad-legend { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); font-size: var(--cds-font-size-caption); color: var(--cds-text-secondary); }
+.ad-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+.ad-more { font: inherit; background: none; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: 2px 8px; cursor: pointer; color: var(--color-fg); }
+@media print { .ad-scroll { max-height: none; } }
+</style>
+<div class="ad">
+<header id="top"><h1>Add-ons: which paid add-ons do owners use, and what do they bring in?</h1>
+<p class="ad-meta">Numbers as of <span class="dash-skeleton" data-draw="updated" data-source="snapshot">—</span>. Refreshed every morning at 8 AM IST from production. Filters (Sales Hub, level, owner search) and full lists are on the <a href="https://metabase.rentok.com/dashboard/267" target="_blank" rel="noopener">Metabase dashboard</a>.</p>
+<p><strong>What counts:</strong> properties active today (Rs 100 or more collected in the last 90 days). Money is in rupees, from two places: bills the RentOk team raises in Sales Hub, and fees RentOk keeps inside the product. Nothing on this page is estimated except the one column the act list says is.</p>
+<p><strong>KYC has its own page:</strong> <a href="https://metabase.rentok.com/dashboard/266" target="_blank" rel="noopener">Feature: KYC</a> has the levels, the credits and the KYC act lists. This page puts every add-on side by side.</p><p><strong>How to read this page:</strong> each heading is a question, and the line under each card title says what it counts. Counts cover the 30 days up to now unless a card says otherwise; months and weeks are IST. Point at a chart for its numbers, and open Sources to see any card's rows.</p>
+</header>
+<h2 id="at-a-glance">At a glance</h2>
+<div class="ad-kpis">
+<div class="ad-card" id="ex_sh"><div class="ad-label">Add-on bills collected in Sales Hub (30 days, Rs)</div><div class="dash-skeleton" data-draw="ex_sh" data-source="ex_sh" data-fetchpriority="high">—</div></div>
+<div class="ad-card" id="ex_fees"><div class="ad-label">Fees RentOk keeps inside the product (30 days, Rs)</div><div class="dash-skeleton" data-draw="ex_fees" data-source="ex_fees" data-fetchpriority="high">—</div></div>
+<div class="ad-card" id="ex_accts"><div class="ad-label">Owner accounts that paid for an add-on (30 days)</div><div class="dash-skeleton" data-draw="ex_accts" data-source="ex_accts" data-fetchpriority="high">—</div></div>
+</div>
+<h2 id="1-where-does-the-add-on-money-come-from">1. Where does the add-on money come from?</h2>
+<section class="ad-card ad-wide" id="money"><h3>Sales Hub bills: add-ons (rows 1 to 7), then other bills and plans for scale</h3><p class="ad-note">Add-ons first (rows 1 to 7, the money counted as add-ons), then other bills and plans for scale only. Sales Hub bills on the RentOk plans account, grouped by their due type, which the sales team types by hand. Paid date (India time) decides the window; a bill paid in parts counts once. Bills under unsorted names (AMC, Others) are shown but not counted as add-ons. A bill settled from an advance paid earlier counts when it is settled. Test portfolios are left out. Plans are shown last, only for scale.</p>
+<div class="dash-skeleton ad-tablebox" data-draw="money" data-source="money">—</div></section>
+<section class="ad-card ad-wide" id="fees"><h3>Fees RentOk keeps inside the product</h3><p class="ad-note">Charges RentOk takes inside the product, at active properties. Each charge is counted in properties, except KYC Credits, which belong to the owner account. Tenant-paid autopay and bank fees come from the payment itself, not the deductions record, which misses about 2,300 fees from mid October to mid November. Owner-paid autopay fees are not in the payment, so they come from the deductions record. Times charged counts only charges above Rs 0.</p>
+<div class="dash-skeleton ad-tablebox" data-draw="fees" data-source="fees">—</div></section>
+<h2 id="2-is-it-growing">2. Is it growing?</h2>
+<section class="ad-card ad-wide" id="month"><h3>Month by month: add-on money</h3><p class="ad-note">Add-on money from Sales Hub bills, by the month paid (IST). The current month is not finished, marked so far. White-label setup is billed for the app and WhatsApp together. Other bills (AMC, Others) are in the table, not in the total. The line is the total; the table under it splits it by add-on.</p>
+<div class="ad-chartbox" data-draw="month-chart" data-source="month"></div>
+<div class="dash-skeleton ad-tablebox" data-draw="month" data-source="month" data-fetchpriority="low">—</div></section>
+<h2 id="3-who-uses-each-add-on">3. Who uses each add-on?</h2>
+<section class="ad-card ad-wide" id="use"><h3>Who uses each add-on, and how often (30 days)</h3><p class="ad-note">One row per add-on: who uses it and how often, against the 30 days before. Who uses it is counted in properties or owner accounts, whichever the add-on belongs to; What one use is says what the Uses columns count, so uses compare only within a row. Multi-party agreement rounds are dated by their first extra party. WhatsApp counts messages that were sent, not failed ones.</p>
+<div class="dash-skeleton ad-tablebox" data-draw="use" data-source="use">—</div></section>
+<h2 id="4-for-each-new-tenant-what-was-done">4. For each new tenant, what was done?</h2>
+<section class="ad-card ad-wide" id="per_tenant"><h3>For each tenant who moved in (30 days): KYC, police, stamp, sign, done at any time</h3><p class="ad-note">Tenants who joined an active property in the last 30 days (staying or moved out) and what each add-on did for them. KYC, stamp paper and e-sign count whenever they were done, before or after the move-in. A police document has no date, so it counts whenever it was added.</p>
+<div class="dash-skeleton ad-tablebox" data-draw="per_tenant" data-source="per_tenant">—</div></section>
+<h2 id="5-who-should-we-act-on">5. Who should we act on?</h2>
+<div class="ad-text"><p>One list, one row per owner account with move-ins in the last 30 days, ranked by tenants not KYC verified. <strong>Portfolio manager</strong> comes from Sales Hub. The owner filter is on the Metabase dashboard.</p></div>
+<section class="ad-card ad-wide" id="act"><h3>Owners with the most new tenants not KYC verified: verify them, check their credits</h3><p class="ad-note">One row per owner account with move-ins in the last 30 days, most tenants not KYC verified first. Each is a tenant to verify: check first whether the owner has credits left. The Rs column is an estimate at the average Rs 49 actually paid a credit, not money recorded or lost. Credits left are on the KYC page. The add-ons column lists what they paid for in Sales Hub in 90 days.</p>
+<div class="dash-skeleton ad-tablebox" data-draw="act" data-source="act">—</div></section>
+<h2 id="6-what-this-page-cannot-show-yet">6. What this page cannot show yet</h2>
+<div class="ad-text"><ul><li><strong>Police verification by date:</strong> only a document link is saved on the tenant, with no date. Its money is inside the KYC packs with police verification.</li><li><strong>Stamp papers and police verification money on their own:</strong> they are sold inside KYC packs in Sales Hub, so the page shows the packs, not each part.</li><li><strong>Genie complaint bot:</strong> no price and no bill is recorded, so its money is not measurable yet. Use counts complaints the bot took part in; how many it raised itself needs a stricter rule.</li><li><strong>White-label app, website and legal services in use:</strong> only the bill is recorded, not whether the app or site is live or the agreement drafted.</li><li><strong>Cash against bills settled from an advance:</strong> a bill settled from an advance paid earlier counts in the month it is settled.</li><li><strong>Websites for owners:</strong> no column says which owner has a paid site; only bills show it.</li><li><strong>Prepaid meter partner cut:</strong> not in the code or the data.</li><li><strong>Marketing services:</strong> no due type and nothing in the code.</li><li><strong>Sales Hub bills:</strong> the due type is typed by hand. A sale can sit under a different name, or under Others, and an owner who pays can be outside the active list.</li><li><strong>KYC Credits added by hand:</strong> recorded at Rs 0; their cash is in the Sales Hub KYC bills.</li></ul></div>
+<h2 id="words-on-this-page">Words on this page</h2>
+<div class="ad-text"><ul><li><strong>Add-on:</strong> something an owner pays for beyond the plan: KYC Credits, stamp papers, police verification, WhatsApp white label, a white-label app or website, legal services.</li><li><strong>Sales Hub bill:</strong> an invoice the RentOk team raises for an owner on the RentOk plans account.</li><li><strong>Fees RentOk keeps:</strong> charges taken during a payment, such as the Rs 15 autopay fee.</li></ul></div>
+<footer class="ad-note">Every number comes from one file of the Metabase cards above, saved each morning after the dashboard's checks pass (sums agree, filters list what they say, counts match the tables). If a check fails, the file is not replaced and the date above stays old. Open Sources to see each card's rows.</footer>
+</div>
+<script src="lib.js"></script>
+<script src="cards.js"></script>

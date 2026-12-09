@@ -1,0 +1,81 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<style>
+.ad { font-family: var(--font-anthropic-sans); color: var(--color-fg); display: grid; gap: var(--cds-gap-lg); max-width: 1200px; }
+.ad h1 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0 0 var(--cds-gap-sm); }
+.ad h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: var(--cds-gap-lg) 0 0; }
+.ad h3 { font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); margin: 0 0 var(--cds-gap-xs); }
+.ad-lead { font-size: var(--cds-font-size-heading); line-height: 1.4; margin: 0 0 var(--cds-gap-sm); }
+.ad-meta, .ad-note { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin: 0 0 var(--cds-gap-sm); }
+.ad-text p, .ad-text li, header p, header li { line-height: 1.5; max-width: 75ch; }
+.ad-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--cds-gap-md); }
+.ad-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); min-width: 0; }
+.ad-label { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin-bottom: var(--cds-gap-xs); }
+.ad-big { font-family: var(--font-anthropic-serif); font-size: var(--cds-font-size-title); font-variant-numeric: tabular-nums; }
+.ad-prev { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+.ad-scroll { overflow-x: auto; max-height: 560px; overflow-y: auto; }
+.ad-table { border-collapse: collapse; width: 100%; font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; }
+.ad-table th { text-align: left; color: var(--color-fg-muted); font-weight: var(--cds-font-weight-medium); position: sticky; top: 0; background: var(--color-panel); }
+.ad-table th, .ad-table td { padding: 6px 8px; border-bottom: 1px solid var(--color-border-line); vertical-align: top; }
+.ad-table td.num { text-align: right; white-space: nowrap; }
+.ad-tablebox { min-height: 40px; }
+.ad-chartbox { position: relative; min-height: 0; margin-bottom: var(--cds-gap-sm); }
+.ad-chart { position: relative; }
+.ad-axis text { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); }
+.ad-axis path, .ad-axis line { stroke: var(--cds-chart-axis); }
+.ad-tip { position: absolute; top: 0; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: 6px 8px; font-size: var(--cds-font-size-caption); pointer-events: none; min-width: 140px; }
+.ad-legend { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); font-size: var(--cds-font-size-caption); color: var(--cds-text-secondary); }
+.ad-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+.ad-more { font: inherit; background: none; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: 2px 8px; cursor: pointer; color: var(--color-fg); }
+@media print { .ad-scroll { max-height: none; } }
+</style>
+<div class="ad">
+<header id="top"><h1>Tasks: do property teams complete the tasks owners set?</h1>
+<p class="ad-lead dash-skeleton" data-draw="lever">—</p>
+<p class="ad-meta">Numbers as of <span class="dash-skeleton" data-draw="updated" data-source="snapshot">—</span>. Refreshed every morning at 8 AM IST from production. Filters (Sales Hub, level, owner search) and full lists are on the <a href="https://metabase.rentok.com/dashboard/265" target="_blank" rel="noopener">Metabase dashboard</a>.</p>
+<p><strong>The goal:</strong> every active property uses Tasks. Active = Rs 100 or more collected in the last 90 days.</p>
+<p><strong>The headline:</strong> active properties where at least one task was submitted through the task link in the last 30 days. Rows RentOk creates by itself do not count.</p>
+<p><strong>Filters:</strong> Sales Hub changes every card. Level and Owner or property change only the lists of owners and properties.</p><p><strong>How to read this page:</strong> each heading is a question, and the line under each card title says what it counts. Counts cover the 30 days up to now unless a card says otherwise; months and weeks are IST. Point at a chart for its numbers, and open Sources to see any card's rows.</p>
+</header>
+<h2 id="at-a-glance-four-steps-each-with-its-own">At a glance: four steps, each with its own time window</h2>
+<div class="ad-kpis">
+<div class="ad-card" id="st_tpl"><div class="ad-label">Ever: owner made a checklist</div><div class="dash-skeleton" data-draw="st_tpl" data-source="st_tpl" data-fetchpriority="high">—</div></div>
+<div class="ad-card" id="st_set"><div class="ad-label">Ever: a task schedule set up</div><div class="dash-skeleton" data-draw="st_set" data-source="st_set" data-fetchpriority="high">—</div></div>
+<div class="ad-card" id="ex_done"><div class="ad-label">Last 30 days: team submitted a task</div><div class="dash-skeleton" data-draw="ex_done" data-source="ex_done" data-fetchpriority="high">—</div></div>
+<div class="ad-card" id="ex_power"><div class="ad-label">Last 4 months: submitted in 3 of them</div><div class="dash-skeleton" data-draw="ex_power" data-source="ex_power" data-fetchpriority="high">—</div></div>
+<div class="ad-card" id="st_tpl_pct"><div class="ad-label">of active properties</div><div class="dash-skeleton" data-draw="st_tpl_pct" data-source="st_tpl_pct" data-fetchpriority="high">—</div></div>
+<div class="ad-card" id="st_set_pct"><div class="ad-label">of active properties</div><div class="dash-skeleton" data-draw="st_set_pct" data-source="st_set_pct" data-fetchpriority="high">—</div></div>
+<div class="ad-card" id="ex_done_pct"><div class="ad-label">of active properties</div><div class="dash-skeleton" data-draw="ex_done_pct" data-source="ex_done_pct" data-fetchpriority="high">—</div></div>
+<div class="ad-card" id="ex_power_pct"><div class="ad-label">of active properties</div><div class="dash-skeleton" data-draw="ex_power_pct" data-source="ex_power_pct" data-fetchpriority="high">—</div></div>
+<div class="ad-card" id="ex_tasks"><div class="ad-label">Last 30 days: tasks submitted</div><div class="dash-skeleton" data-draw="ex_tasks" data-source="ex_tasks" data-fetchpriority="high">—</div></div>
+</div>
+<section class="ad-card ad-wide" id="ex_lever"><h3>What this means, and the biggest lever</h3><p class="ad-note">Built from the same numbers as the rest of the page, so it updates with the data and the filter.</p>
+<div class="dash-skeleton ad-tablebox" data-draw="ex_lever" data-source="ex_lever">—</div></section>
+<div class="ad-kpis">
+<div class="ad-card" id="ex_tasks_pct"><div class="ad-label">of task rows created</div><div class="dash-skeleton" data-draw="ex_tasks_pct" data-source="ex_tasks_pct" data-fetchpriority="high">—</div></div>
+</div>
+<h2 id="1-is-it-growing">1. Is it growing?</h2>
+<section class="ad-card ad-wide" id="weekly"><h3>Week by week: properties submitting a task</h3><p class="ad-note">Active properties where a task was submitted each week (IST), weeks starting Monday. The last week is not finished, marked so far. The tasks submitted each week are in the table under it.</p>
+<div class="ad-chartbox" data-draw="weekly-chart" data-source="weekly"></div>
+<div class="dash-skeleton ad-tablebox" data-draw="weekly" data-source="weekly" data-fetchpriority="low">—</div></section>
+<h2 id="2-who-should-we-act-on">2. Who should we act on?</h2>
+<div class="ad-text"><p>Four lists, one row per owner account, with the biggest properties named. Each title says the suggested action. <strong>Portfolio manager</strong> comes from Sales Hub; &quot;not assigned&quot; means Sales Hub names none. An owner can be in more than one list.</p></div>
+<section class="ad-card ad-wide" id="act_nodone"><h3>Checklist rows created, nothing submitted: check the link, reassign</h3><p class="ad-note">Owner checklist running, task rows created in the last 30 days, nothing submitted. Task rows created counts every kind, room cleaning included. Suggested action: check the team gets the WhatsApp link, and reassign. Top 15 owners by rows created.</p>
+<div class="dash-skeleton ad-tablebox" data-draw="act_nodone" data-source="act_nodone">—</div></section>
+<section class="ad-card ad-wide" id="act_slip"><h3>Used to submit tasks, stopped: call and restart</h3><p class="ad-note">Tasks were submitted before, nothing in the last 31 days or more. Suggested action: call and restart. Top 15 owners.</p>
+<div class="dash-skeleton ad-tablebox" data-draw="act_slip" data-source="act_slip">—</div></section>
+<section class="ad-card ad-wide" id="act_tpl"><h3>Made a checklist, never scheduled: help set up the first schedule</h3><p class="ad-note">The owner made a checklist, and this property never got a schedule. Suggested action: help set up the first schedule. Top 15 owners.</p>
+<div class="dash-skeleton ad-tablebox" data-draw="act_tpl" data-source="act_tpl">—</div></section>
+<section class="ad-card ad-wide" id="act_paid"><h3>Paid plan, 50+ active tenants, never set up: show Tasks</h3><p class="ad-note">Paid plan, 50 or more active tenants, no checklist and no schedule. Suggested action: show them Tasks. Top 15 owners.</p>
+<div class="dash-skeleton ad-tablebox" data-draw="act_paid" data-source="act_paid">—</div></section>
+<h2 id="3-every-active-property-its-level-and-ne">3. Every active property, its level and next action</h2>
+<section class="ad-card ad-wide" id="props"><h3>Every active property, its level and next action</h3><p class="ad-note">Every active property, with its level and next action. Pick a level in the Level filter to get a working list, for example 7 Never set up. Sorted by level, then by tasks submitted. Metabase shows the first 2,000 rows here; download the card (the arrow at its top right) for all of them.</p>
+<div class="dash-skeleton ad-tablebox" data-draw="props" data-source="props">—</div></section>
+<h2 id="4-what-this-page-cannot-show-yet">4. What this page cannot show yet</h2>
+<div class="ad-text"><ul><li><strong>Opened Tasks, per property:</strong> no app or web event fires when an owner opens Tasks or makes a checklist. An engineering fix is filed (rentok-backend #8741).</li><li><strong>Tasks never expire:</strong> a task nobody does stays pending forever, so counts of pending tasks keep growing. An engineering fix is filed (#8740).</li><li><strong>Room cleaning:</strong> 402,233 rows made ever, 46 completed. An engineering fix is filed (#8739).</li><li><strong>Proof:</strong> the task link needs no login and the answers, the team member and the location are taken as sent. An engineering fix is filed (#8738).</li><li><strong>Reviewed:</strong> the owner cannot approve or reject a completed task; the fields exist but are never filled. Needs a product decision (#8742).</li></ul></div>
+<h2 id="words-on-this-page">Words on this page</h2>
+<div class="ad-text"><ul><li><strong>Active property:</strong> Rs 100 or more collected in the last 90 days, from RentOk's list of active properties. Test, deleted and locked properties, the demo property and RentOk's own plans account are left out.</li><li><strong>Owner account:</strong> one owner's RentOk sign-up, holding all their properties. An owner account takes the best level any of its properties reaches (level 1 is best), so one strong property can hide weaker ones behind it.</li><li><strong>Checklist:</strong> a task template the owner makes. <strong>Schedule:</strong> when it runs (one time, daily, weekly, monthly) and for whom.</li><li><strong>Task row (created):</strong> one task RentOk creates for one team member or room on one run. Active team members get it as a WhatsApp link; inactive ones still get a row but no message. <strong>Submitted:</strong> someone sent the task in through its link (the app calls this completed). The link needs no login, so who sent it is not checked.</li><li><strong>Levels:</strong> each level's name says what it means. <strong>Submitting in 3 of the last 4 months:</strong> tasks submitted in 3 of the last 4 calendar months, one of them in the last 30 days; one month can be missed. <strong>Submitting in 2 of the last 4 months:</strong> the last 30 days and one more of the last 4 months. <strong>Submitting in the last 30 days only:</strong> the last 30 days and no other month. <strong>Stopped submitting 31 to 60 days ago</strong> and <strong>over 60 days ago:</strong> when the last task was submitted. <strong>Set up, never done:</strong> a schedule, no task ever completed. <strong>Never set up:</strong> no schedule.</li><li><strong>Daily room cleaning:</strong> a built-in daily schedule that makes one cleaning task per room each day.</li><li><strong>Made a checklist:</strong> counted by owner. A checklist belongs to the owner account, not one property.</li></ul></div>
+<footer class="ad-note">Every number comes from one file of the Metabase cards above, saved each morning after the dashboard's checks pass (sums agree, filters list what they say, counts match the tables). If a check fails, the file is not replaced and the date above stays old. Open Sources to see each card's rows.</footer>
+</div>
+<script src="lib.js"></script>
+<script src="cards.js"></script>

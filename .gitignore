@@ -1,1 +1,12 @@
 .DS_Store
+dashboards/specs/*/backup_*.json
+dashboards/specs/*/verify_out.txt
+dashboards/specs/*/verify_retry.txt
+dashboards/artifacts/*/snapshot.json*
+dashboards/artifacts/*/verify_last.txt
+dashboards/artifacts/refresh_run.txt
+dashboards/review/shots/
+dashboards/specs/*/backup_*.json
+dashboards/artifacts/*/snapshot.json*
+dashboards/artifacts/*/verify_last.txt
+dashboards/artifacts/refresh_run.txt

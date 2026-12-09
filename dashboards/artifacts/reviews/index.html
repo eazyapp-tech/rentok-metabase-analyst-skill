@@ -1,0 +1,82 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<style>
+.ad { font-family: var(--font-anthropic-sans); color: var(--color-fg); display: grid; gap: var(--cds-gap-lg); max-width: 1200px; }
+.ad h1 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0 0 var(--cds-gap-sm); }
+.ad h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: var(--cds-gap-lg) 0 0; }
+.ad h3 { font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); margin: 0 0 var(--cds-gap-xs); }
+.ad-lead { font-size: var(--cds-font-size-heading); line-height: 1.4; margin: 0 0 var(--cds-gap-sm); }
+.ad-meta, .ad-note { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin: 0 0 var(--cds-gap-sm); }
+.ad-text p, .ad-text li, header p, header li { line-height: 1.5; max-width: 75ch; }
+.ad-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--cds-gap-md); }
+.ad-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); min-width: 0; }
+.ad-label { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin-bottom: var(--cds-gap-xs); }
+.ad-big { font-family: var(--font-anthropic-serif); font-size: var(--cds-font-size-title); font-variant-numeric: tabular-nums; }
+.ad-prev { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+.ad-scroll { overflow-x: auto; max-height: 560px; overflow-y: auto; }
+.ad-table { border-collapse: collapse; width: 100%; font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; }
+.ad-table th { text-align: left; color: var(--color-fg-muted); font-weight: var(--cds-font-weight-medium); position: sticky; top: 0; background: var(--color-panel); }
+.ad-table th, .ad-table td { padding: 6px 8px; border-bottom: 1px solid var(--color-border-line); vertical-align: top; }
+.ad-table td.num { text-align: right; white-space: nowrap; }
+.ad-tablebox { min-height: 40px; }
+.ad-chartbox { position: relative; min-height: 0; margin-bottom: var(--cds-gap-sm); }
+.ad-chart { position: relative; }
+.ad-axis text { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); }
+.ad-axis path, .ad-axis line { stroke: var(--cds-chart-axis); }
+.ad-tip { position: absolute; top: 0; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: 6px 8px; font-size: var(--cds-font-size-caption); pointer-events: none; min-width: 140px; }
+.ad-legend { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); font-size: var(--cds-font-size-caption); color: var(--cds-text-secondary); }
+.ad-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+.ad-more { font: inherit; background: none; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: 2px 8px; cursor: pointer; color: var(--color-fg); }
+@media print { .ad-scroll { max-height: none; } }
+</style>
+<div class="ad">
+<header id="top"><h1>Reviews: are owners hearing how their tenants feel?</h1>
+<p class="ad-lead dash-skeleton" data-draw="lever">—</p>
+<p class="ad-meta">Numbers as of <span class="dash-skeleton" data-draw="updated" data-source="snapshot">—</span>. Refreshed every morning at 8 AM IST from production. Filters (Sales Hub, level, owner search) and full lists are on the <a href="https://metabase.rentok.com/dashboard/263" target="_blank" rel="noopener">Metabase dashboard</a>.</p>
+<p><strong>The goal:</strong> every active property hears from its tenants every month. Active = Rs 100 or more collected in the last 90 days.</p>
+<p><strong>The one number to watch:</strong> active properties hearing from tenants in 3 of the last 4 months. Daily notices (one-question rule notices) are left out everywhere.</p>
+<p><strong>How to read it:</strong> every card names its own time window; the i beside a card says what it counts; words are in the glossary at the bottom. <strong>Filters:</strong> Sales Hub changes every card; Level and Owner or property change only the lists.</p><p><strong>How to read this page:</strong> each heading is a question, and the line under each card title says what it counts. Counts cover the 30 days up to now unless a card says otherwise; months and weeks are IST. Point at a chart for its numbers, and open Sources to see any card's rows.</p>
+</header>
+<h2 id="at-a-glance-four-steps-each-with-its-own">At a glance: four steps, each with its own time window</h2>
+<div class="ad-kpis">
+<div class="ad-card" id="st_asked"><div class="ad-label">Last 30 days: asked tenants (sent a survey)</div><div class="dash-skeleton" data-draw="st_asked" data-source="st_asked" data-fetchpriority="high">—</div></div>
+<div class="ad-card" id="st_wa"><div class="ad-label">Last 30 days: of those, reached by WhatsApp</div><div class="dash-skeleton" data-draw="st_wa" data-source="st_wa" data-fetchpriority="high">—</div></div>
+<div class="ad-card" id="ex_heard"><div class="ad-label">Last 30 days: heard back from tenants</div><div class="dash-skeleton" data-draw="ex_heard" data-source="ex_heard" data-fetchpriority="high">—</div></div>
+<div class="ad-card" id="ex_power"><div class="ad-label">Last 4 months: heard back in 3 of them</div><div class="dash-skeleton" data-draw="ex_power" data-source="ex_power" data-fetchpriority="high">—</div></div>
+<div class="ad-card" id="st_asked_pct"><div class="ad-label">of active properties</div><div class="dash-skeleton" data-draw="st_asked_pct" data-source="st_asked_pct" data-fetchpriority="high">—</div></div>
+<div class="ad-card" id="st_wa_pct"><div class="ad-label">of active properties</div><div class="dash-skeleton" data-draw="st_wa_pct" data-source="st_wa_pct" data-fetchpriority="high">—</div></div>
+<div class="ad-card" id="ex_heard_pct"><div class="ad-label">of active properties</div><div class="dash-skeleton" data-draw="ex_heard_pct" data-source="ex_heard_pct" data-fetchpriority="high">—</div></div>
+<div class="ad-card" id="ex_power_pct"><div class="ad-label">of active properties</div><div class="dash-skeleton" data-draw="ex_power_pct" data-source="ex_power_pct" data-fetchpriority="high">—</div></div>
+<div class="ad-card" id="ex_tenants"><div class="ad-label">Last 30 days: tenants who answered</div><div class="dash-skeleton" data-draw="ex_tenants" data-source="ex_tenants" data-fetchpriority="high">—</div></div>
+</div>
+<section class="ad-card ad-wide" id="ex_lever"><h3>What this means, and the biggest lever</h3><p class="ad-note">Built from the WhatsApp vs pop-up numbers under How are tenants asked, so it updates with the data and the filter.</p>
+<div class="dash-skeleton ad-tablebox" data-draw="ex_lever" data-source="ex_lever">—</div></section>
+<div class="ad-kpis">
+<div class="ad-card" id="ex_tenants_pct"><div class="ad-label">of active tenants</div><div class="dash-skeleton" data-draw="ex_tenants_pct" data-source="ex_tenants_pct" data-fetchpriority="high">—</div></div>
+</div>
+<h2 id="1-is-it-growing">1. Is it growing?</h2>
+<section class="ad-card ad-wide" id="weekly"><h3>Week by week: properties hearing from tenants</h3><p class="ad-note">Properties with at least one tenant answer in the 30 days up to each week's end. Last 16 weeks, IST, weeks starting Monday; the last week is not finished, marked so far. It counts whole days, so the last point can differ by one or two from the 30-day headline.</p>
+<div class="ad-chartbox" data-draw="weekly-chart" data-source="weekly"></div>
+<div class="dash-skeleton ad-tablebox" data-draw="weekly" data-source="weekly" data-fetchpriority="low">—</div></section>
+<h2 id="2-how-are-tenants-asked-and-do-they-answ">2. How are tenants asked, and do they answer?</h2>
+<section class="ad-card ad-wide" id="reach_tbl"><h3>Last 30 days: how tenants get the survey, and how many answer</h3><p class="ad-note">Last 30 days, daily notices left out. Sends counts every survey sent; one tenant can get the same survey many times, so sends are far more than tenants. Answered surveys = one tenant answering one survey. Read the last column: the share of tenants asked who answered. The WhatsApp row rests on few owner accounts, shown in its row, so read it as a lead, not a proof.</p>
+<div class="dash-skeleton ad-tablebox" data-draw="reach_tbl" data-source="reach_tbl">—</div></section>
+<h2 id="3-who-should-we-act-on">3. Who should we act on?</h2>
+<div class="ad-text"><p>Three lists, one row per owner account, with the biggest properties named. Each title says the window and the suggested action. An owner can be in more than one list.</p></div>
+<section class="ad-card ad-wide" id="act_popup"><h3>Asking by app pop-up only, no answers in 30 days: add to survey WhatsApp</h3><p class="ad-note">Owners whose tenants only get the app pop-up, who sent in the last 30 days and got no answers. Suggested action: add them to survey WhatsApp (today a list in the backend). Top 15 owners by active tenants.</p>
+<div class="dash-skeleton ad-tablebox" data-draw="act_popup" data-source="act_popup">—</div></section>
+<section class="ad-card ad-wide" id="act_slip"><h3>Tenants used to answer, silent 31 days or more: call, restart a monthly check-in</h3><p class="ad-note">Owners with properties whose tenants used to answer and have been silent 31 days or more. Suggested action: call and restart a monthly check-in survey. Top 15 owners.</p>
+<div class="dash-skeleton ad-tablebox" data-draw="act_slip" data-source="act_slip">—</div></section>
+<section class="ad-card ad-wide" id="act_paid"><h3>Paid plan, 50+ active tenants, never sent: show Reviews</h3><p class="ad-note">Owners on a paid plan with 50 or more active tenants, who have never sent a survey. Suggested action: show them Reviews and set up a monthly check-in. Top 15 owners.</p>
+<div class="dash-skeleton ad-tablebox" data-draw="act_paid" data-source="act_paid">—</div></section>
+<h2 id="4-every-active-property-its-level-and-ne">4. Every active property, its level and next action</h2>
+<section class="ad-card ad-wide" id="props"><h3>Every active property, its level and next action</h3><p class="ad-note">Every active property, with its level and next action. Metabase shows the first 2,000 rows here; download the card (the arrow at its top right) for all of them. Use the Level filter at the top to list one level, for example 1 Heard back in 3 of the last 4 months, or 7 Never sent for the working list. Asked, no answer = tenants asked in the last 30 days who answered nothing in that time. Tenants asked counts everyone asked in 30 days, including tenants who have since moved out, so it can be more than Active tenants.</p>
+<div class="dash-skeleton ad-tablebox" data-draw="props" data-source="props">—</div></section>
+<h2 id="5-what-this-page-cannot-show-yet">5. What this page cannot show yet</h2>
+<div class="ad-text"><ul><li><strong>Opened Reviews in the app, per owner:</strong> 76% of Reviews opens in the app carry no property id, and CleverTap data is not in this database. CleverTap totals, 9 Sep to 7 Dec: 1,913 people opened Reviews 5,624 times. An app fix is filed.</li><li><strong>Read the answers:</strong> no app event when an owner opens Responses or results. An app fix is filed.</li><li><strong>Channel per answer:</strong> answers do not record WhatsApp or pop-up, and link opens are not recorded. An engineering fix is filed.</li><li><strong>Notice or feedback:</strong> the product has no survey type; &quot;daily one-question&quot; is the closest stand-in. An engineering fix is filed.</li><li><strong>Repeat sends:</strong> daily schedules send the same survey up to 5 times a day. An engineering fix is filed.</li><li><strong>Why owners stop:</strong> the product does not ask. Needs a product decision.</li></ul></div>
+<h2 id="words-on-this-page">Words on this page</h2>
+<div class="ad-text"><ul><li><strong>Active property:</strong> Rs 100 or more collected in the last 90 days, from RentOk's list of active properties. Test, deleted and locked properties and RentOk's own plans account are left out.</li><li><strong>Owner account:</strong> one owner's RentOk sign-up, holding all their properties. An owner account takes the best level any of its properties reaches (level 1 is best), so one strong property can hide weaker ones behind it.</li><li><strong>Survey:</strong> any survey, feedback or NPS form sent from Reviews.</li><li><strong>Daily notice:</strong> a survey with one question on a daily schedule that is switched on today, mostly rule notices. Left out of the headline, the levels and the steps; the count with them is shown beside. This stand-in rule goes once surveys get a real type (an engineering fix is filed).</li><li><strong>Answered survey:</strong> one tenant answering one survey, however many questions it had.</li><li><strong>Heard from tenants:</strong> at least one answered survey.</li><li><strong>Levels:</strong> each level's name says what it means. <strong>Heard back in 3 of the last 4 months:</strong> tenants answered in 3 of the last 4 calendar months, one of them in the last 30 days; one month can be missed. <strong>Heard back in 2 of the last 4 months:</strong> the last 30 days and one more of the last 4 months. <strong>Heard back in the last 30 days only:</strong> the last 30 days and no other month. <strong>Stopped hearing back 31 to 60 days ago</strong> and <strong>over 60 days ago:</strong> when the last answer came.</li><li><strong>Went silent:</strong> had an answer in the 30 days before the week, none in the 30 days up to its end.</li><li><strong>WhatsApp / pop-up only:</strong> WhatsApp goes out only for 9 owner accounts RentOk switched it on for by hand. Everyone else's tenants see a &quot;Review Required!&quot; pop-up in the tenant app for 2 days.</li><li><strong>Asked:</strong> sent at least one survey to tenants. <strong>Heard back:</strong> at least one tenant answered.</li><li><strong>Sends:</strong> every survey sent to one tenant counts once, each time it is sent.</li></ul></div>
+<footer class="ad-note">Every number comes from one file of the Metabase cards above, saved each morning after the dashboard's checks pass (sums agree, filters list what they say, counts match the tables). If a check fails, the file is not replaced and the date above stays old. Open Sources to see each card's rows.</footer>
+</div>
+<script src="lib.js"></script>
+<script src="cards.js"></script>

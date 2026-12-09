@@ -1,0 +1,33 @@
+{
+ "did": 265,
+ "ids": {
+  "ex_done": 1569,
+  "ex_power": 1570,
+  "ex_tasks": 1571,
+  "ex_done_pct": 1572,
+  "ex_power_pct": 1573,
+  "ex_tasks_pct": 1574,
+  "ex_lever": 1575,
+  "chain": 1576,
+  "kinds": 1577,
+  "trend": 1578,
+  "weekly": 1579,
+  "levels": 1580,
+  "owner_levels": 1581,
+  "keep": 1582,
+  "act_nodone": 1583,
+  "act_rc": 1584,
+  "act_slip": 1585,
+  "act_tpl": 1586,
+  "act_paid": 1587,
+  "props": 1588,
+  "owners_lvl": 1589,
+  "assets": 1590,
+  "checklist": 1591,
+  "weekly_tbl": 1664,
+  "st_tpl": 1670,
+  "st_set": 1671,
+  "st_tpl_pct": 1672,
+  "st_set_pct": 1673
+ }
+}
