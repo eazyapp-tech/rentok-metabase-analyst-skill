@@ -10,7 +10,7 @@ def verdicts(p):
     for line in p.read_text().splitlines():
         m = re.match(r"\s*(\d+\.png)\s*\|(.*)", line)
         if not m: continue
-        v = "READ" if re.search(r"\|\s*READ\b", line) else ("MISREAD" if "MISREAD" in line else "UNCLEAR")
+        v = "MISREAD" if "MISREAD" in line else ("UNCLEAR" if "UNCLEAR" in line else "READ")  # the reader sometimes ends a READ line without the bar
         why = line.split(v, 1)[1].lstrip(": ").strip() if v != "READ" else ""
         out[m.group(1)] = (v, why)
     return out
