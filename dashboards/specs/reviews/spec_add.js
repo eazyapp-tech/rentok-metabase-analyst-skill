@@ -5,8 +5,8 @@ module.exports = (S) => {
   const PM = `pm AS MATERIALIZED (SELECT lp.pg_id, string_agg(DISTINCT hp.pg_name, ', ') FILTER (WHERE hp.pg_name !~* '^([0-9]{4} users|users older|test account)') nm
    FROM tenant t JOIN property hp ON hp.id=t.property_id JOIN property lp ON lp.id::text=t.firebase_id
    WHERE hp.pg_id='Rt7Oa2L3A4PiHb0NvSh2rQvods93' AND t.status IN (1,2) AND LENGTH(t.firebase_id)=36 AND lp.pg_id IN (SELECT pg_id FROM base) GROUP BY 1)`;
-  const NEXT = `CASE f.lvl WHEN '1 Power' THEN 'Keep going' WHEN '2 Regular' THEN 'Help make it monthly' WHEN '3 Light' THEN 'Help make it monthly'
-   WHEN '4 Slipping' THEN 'Call, restart a monthly check-in' WHEN '5 Dormant' THEN 'Call, restart a monthly check-in'
+  const NEXT = `CASE f.lvl WHEN '1 Heard back in 3 of the last 4 months' THEN 'Keep going' WHEN '2 Heard back in 2 of the last 4 months' THEN 'Help make it monthly' WHEN '3 Heard back in the last 30 days only' THEN 'Help make it monthly'
+   WHEN '4 Stopped hearing back 31 to 60 days ago' THEN 'Call, restart a monthly check-in' WHEN '5 Stopped hearing back over 60 days ago' THEN 'Call, restart a monthly check-in'
    WHEN '6 Sent, never heard back' THEN CASE WHEN f.wa_owner THEN 'Check the survey reaches tenants' ELSE 'Add to survey WhatsApp' END
    ELSE 'Show Reviews, set up a monthly check-in' END`;
   const OWN = `own AS (SELECT o.pg_id, COALESCE(NULLIF(TRIM(o.company_name),''), NULLIF(TRIM(o.owner_name),''), o.pg_name, o.pg_id) nm FROM property o WHERE o.pg_number=1)`;
@@ -68,7 +68,7 @@ module.exports = (S) => {
     owners_lvl: { name: "Reviews · Which owners, at what level", display: "table", vs: {},
       sql: `WITH ${FACTS}, ${OWN}, ${PM},
  act AS (SELECT t.property_id, COUNT(*) n FROM tenant t JOIN base b ON b.property_id=t.property_id WHERE t.status=1 GROUP BY 1)
- SELECT MAX(COALESCE(own.nm, f.pg_id)) AS "Owner", COALESCE(MAX(pm.nm),'not assigned') AS "Portfolio manager", MIN(f.lvl) AS "Best level of its properties", COUNT(*) FILTER (WHERE f.ever_sent AND f.lvl >= '4') AS "Properties not hearing back now",
+ SELECT MAX(COALESCE(own.nm, f.pg_id)) AS "Owner", COALESCE(MAX(pm.nm),'not assigned') AS "Portfolio manager", MIN(f.lvl) AS "Level of its most active property", COUNT(*) FILTER (WHERE f.ever_sent AND f.lvl >= '4') AS "Properties not hearing back now",
   COUNT(*) FILTER (WHERE f.ever_sent) AS "Properties that ever sent", COUNT(*) AS "Active properties", SUM(COALESCE(act.n,0)) AS "Active tenants",
   SUM(f.tenants_asked30) AS "Tenants asked (30 days)", SUM(f.tenants_ans30) AS "Tenants answered (30 days)", ${IST("MAX(f.last_ans)")} AS "Last answer"
  FROM f LEFT JOIN own ON own.pg_id=f.pg_id LEFT JOIN pm ON pm.pg_id=f.pg_id LEFT JOIN act ON act.property_id=f.property_id
@@ -82,8 +82,8 @@ module.exports = (S) => {
     ex_heard_pct: "Out of all active properties.", ex_power_pct: "Out of all active properties.", ex_tenants_pct: "Active tenants who answered in the last 30 days, out of all active tenants at active properties. Tenants who have moved out are left out of both sides.",
     ex_lever: "Built from the WhatsApp vs pop-up numbers under How are tenants asked, so it updates with the data and the filter.",
     tenants30: "Only active tenants at properties that sent at least one survey in the last 30 days. Asked = got at least one survey in the last 30 days. Asked, and answered plus Asked, no answer = Asked at least once; Asked plus Not asked = All active tenants.",
-    props: "Every active property, with its level and next action. Metabase shows the first 2,000 rows here; download the card (the arrow at its top right) for all of them. Use the Level filter at the top to list one level, for example Power, or 7 Never sent for the working list. Asked, no answer = tenants asked in the last 30 days who answered nothing in that time.",
-    owners_lvl: "The same, one row per owner account. An owner takes the best level of any property, so Properties not hearing back now shows the weaker ones behind it. The Level filter picks owners by their best level.",
+    props: "Every active property, with its level and next action. Metabase shows the first 2,000 rows here; download the card (the arrow at its top right) for all of them. Use the Level filter at the top to list one level, for example 1 Heard back in 3 of the last 4 months, or 7 Never sent for the working list. Asked, no answer = tenants asked in the last 30 days who answered nothing in that time.",
+    owners_lvl: "The same, one row per owner account. An owner takes the level of its most active property, so Properties not hearing back now shows the weaker ones behind it. The Level filter picks owners by the level of their most active property.",
   });
   Object.assign(TITLE, {
     ex_heard: "Properties hearing from tenants (30 days)", ex_power: "Properties hearing from tenants in 3 of the last 4 months", ex_tenants: "Tenants who answered (30 days)",
@@ -92,7 +92,7 @@ module.exports = (S) => {
   });
   S.PARAMS = { saleshub: "saleshub_param", level: "level_param", owner: "owner_param" };
   S.EXTRA_PARAMS = [{ id: "level_param", name: "Level", slug: "level", type: "category", sectionId: "string", values_source_type: "static-list",
-    values_source_config: { values: ["1 Power", "2 Regular", "3 Light", "4 Slipping", "5 Dormant", "6 Sent, never heard back", "7 Never sent"] } },
+    values_source_config: { values: ["1 Heard back in 3 of the last 4 months", "2 Heard back in 2 of the last 4 months", "3 Heard back in the last 30 days only", "4 Stopped hearing back 31 to 60 days ago", "5 Stopped hearing back over 60 days ago", "6 Sent, never heard back", "7 Never sent"] } },
     { id: "owner_param", name: "Owner or property", slug: "owner", type: "category", sectionId: "string" }];
   const K = (card, w, h) => ({ card, w, h }); const H = (t) => ({ text: `## ${t}`, w: 24, h: 1 });
   const L = S.layout; const i1 = L.findIndex((x) => x.text === "## 1. Where are we against the goal?");

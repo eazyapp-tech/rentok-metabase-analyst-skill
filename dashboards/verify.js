@@ -58,10 +58,10 @@ function reader(R){let bad=0;const say=(ok,label,why)=>{if(ok)passed.push(label)
   if(!only)await S.checks({mb,R,g,eq,sqlOf});return done(R,fail);}
  const g0=(k,v="all")=>R[k]?.[v]?.rows;const g=(k,v="all")=>k==="head_heard"&&!R[k]?(g0("ex_heard",v)&&[[g0("ex_heard",v).at(-1)[1]]]):k==="head_power"&&!R[k]?(g0("ex_power",v)&&[[g0("ex_power",v).at(-1)[1]]]):g0(k,v);const eq=(a,b,label)=>{const ok=a!==undefined&&a===b;if(!ok)fail++;else passed.push(label);console.log(ok?"OK ":"BAD",label,a,b);};
  if(g("head_power")&&g("funnel")){eq(g("head_power")[0][0],g("funnel")[3][2],"power = funnel step 4");eq(g("head_heard")?.[0][0],g("funnel")[2][2],"heard = funnel step 3");}
- if(g("levels_sent")&&g("head_power"))eq(g("levels_sent").find(r=>r[0]==="1 Power")?.[1]??0,g("head_power")[0][0],"power = levels chart");
+ if(g("levels_sent")&&g("head_power"))eq(g("levels_sent").find(r=>r[0]==="1 Heard back in 3 of the last 4 months")?.[1]??0,g("head_power")[0][0],"power = levels chart");
  for(const k of ["head_heard","head_power","never_props"]) if(R[k]?.["Any Sales Hub account"]){const a=g(k)[0][0],b=g(k,"Any Sales Hub account")[0][0],c=g(k,"Not in Sales Hub")[0][0];eq(b+c,a,k+": in + not in Sales Hub = all");}
  if(g("weekly")){const a=g("weekly").at(-1).at(-1),b=g("head_heard")?.[0][0],ok=Math.abs(a-b)<=2;if(!ok)fail++;console.log(ok?"OK ":"BAD","weekly last line within 2 of heard (whole days vs 30x24h)",a,b);}
- if(!only||only.includes("props")){const r=await mb.run(sqlOf("props"),[{type:"category",target:["variable",["template-tag","level"]],value:"1 Power"}]);
+ if(!only||only.includes("props")){const r=await mb.run(sqlOf("props"),[{type:"category",target:["variable",["template-tag","level"]],value:"1 Heard back in 3 of the last 4 months"}]);
   if(r.error){fail++;console.log("ERR props level",r.error.slice(0,300));}else eq(r.rows.length,g("head_power")?.[0][0]??25,"Level filter Power lists the power properties");}
  {const P_=[{type:"category",target:["variable",["template-tag","owner"]],value:"navkar"}];
   // owner search matches the owner name or any property name: compare with an independent count of owner accounts (one row per account since 9 Dec) that match either way

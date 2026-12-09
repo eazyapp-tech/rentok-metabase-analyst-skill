@@ -21,16 +21,16 @@ const FACTS=`${BASE}, ${NOTICE},
  f AS (SELECT b.property_id, b.pg_id, b.pg_name, (b.pg_id IN ${WA}) wa_owner,
    COALESCE(s.sends,0) sends30, COALESCE(s.tenants_asked,0) tenants_asked30, (sv.property_id IS NOT NULL) ever_sent,
    a.last_ans, COALESCE(a.m4,0) m4, COALESCE(a.answered30,0) answered30, COALESCE(a.tenants_ans30,0) tenants_ans30, (n.property_id IS NOT NULL) nps30,
-   CASE WHEN a.last_ans>=now()-interval '30 days' AND a.m4>=3 THEN '1 Power'
-        WHEN a.last_ans>=now()-interval '30 days' AND a.m4>=2 THEN '2 Regular'
-        WHEN a.last_ans>=now()-interval '30 days' THEN '3 Light'
-        WHEN a.last_ans>=now()-interval '60 days' THEN '4 Slipping'
-        WHEN a.last_ans IS NOT NULL THEN '5 Dormant'
+   CASE WHEN a.last_ans>=now()-interval '30 days' AND a.m4>=3 THEN '1 Heard back in 3 of the last 4 months'
+        WHEN a.last_ans>=now()-interval '30 days' AND a.m4>=2 THEN '2 Heard back in 2 of the last 4 months'
+        WHEN a.last_ans>=now()-interval '30 days' THEN '3 Heard back in the last 30 days only'
+        WHEN a.last_ans>=now()-interval '60 days' THEN '4 Stopped hearing back 31 to 60 days ago'
+        WHEN a.last_ans IS NOT NULL THEN '5 Stopped hearing back over 60 days ago'
         WHEN sv.property_id IS NOT NULL THEN '6 Sent, never heard back'
         ELSE '7 Never sent' END lvl
   FROM base b LEFT JOIN s30 s ON s.property_id=b.property_id LEFT JOIN sever sv ON sv.property_id=b.property_id LEFT JOIN a ON a.property_id=b.property_id LEFT JOIN nps30 n ON n.property_id=b.property_id)`;
-const LVDEF=`(VALUES ('1 Power','Tenants answered in 3 of the last 4 months, one of them in the last 30 days'),('2 Regular','Answered in the last 30 days and in 2 of the last 4 months'),
-  ('3 Light','Answered in the last 30 days only'),('4 Slipping','Last answer 31 to 60 days ago'),('5 Dormant','Answered before, nothing in 60 days'),
+const LVDEF=`(VALUES ('1 Heard back in 3 of the last 4 months','Tenants answered in 3 of the last 4 months, one of them in the last 30 days'),('2 Heard back in 2 of the last 4 months','Answered in the last 30 days and in 2 of the last 4 months'),
+  ('3 Heard back in the last 30 days only','Answered in the last 30 days only'),('4 Stopped hearing back 31 to 60 days ago','Last answer 31 to 60 days ago'),('5 Stopped hearing back over 60 days ago','Answered before, nothing in 60 days'),
   ('6 Sent, never heard back','Sent surveys, no tenant has ever answered')) lv(lvl, means)`;
 const pct=(n,d)=>`ROUND(100.0*${n}/NULLIF(${d},0),2)`;
 module.exports={
@@ -42,19 +42,18 @@ chain:`WITH ${FACTS}, t AS (SELECT COUNT(*) np, COUNT(DISTINCT pg_id) no FROM f)
  st(ord, step, what, cond) AS (VALUES
   (1,'1 Found it','Owner opened Reviews in the app. Recorded in CleverTap, the app analytics tool, not in this database',NULL::text),
   (2,'2 Asked','Sent at least one survey to tenants in the last 30 days (daily notices left out)','asked'),
-  (3,'3a Reached by WhatsApp','Asked, and the owner is on the WhatsApp list, so tenants got a WhatsApp message','wa'),
-  (4,'3b Reached by app pop-up only','Asked, but tenants only got the 2-day pop-up in the tenant app','popup'),
-  (5,'4 Heard back (headline)','At least one tenant answered in the last 30 days','heard'),
-  (6,'5 Read it','Owner opened the answers. The app does not record this yet',NULL),
-  (7,'6 Came back: answers in 3 of the last 4 months','Answers in 3 of the last 4 calendar months, one of them in the last 30 days (the level called Power)','power'),
-  (8,'Not a step: gave an NPS score','Counted beside the chain: at least one NPS answer in the last 30 days, at any level','nps'))
+  (3,'2a Of those asked: reached by WhatsApp','Asked, and the owner is on the WhatsApp list, so tenants got a WhatsApp message','wa'),
+  (4,'2b Of those asked: app pop-up only','Asked, but tenants only got the 2-day pop-up in the tenant app','popup'),
+  (5,'3 Heard back (headline)','At least one tenant answered in the last 30 days','heard'),
+  (6,'4 Read it','Owner opened the answers. The app does not record this yet',NULL),
+  (7,'5 Kept hearing back: 3 of the last 4 months','Answers in 3 of the last 4 calendar months, one of them in the last 30 days','power'))
  SELECT st.step AS "Step", st.what AS "What is counted",
   CASE WHEN st.cond IS NULL THEN NULL ELSE COUNT(f.property_id) END AS "Properties",
   CASE WHEN st.cond IS NULL THEN NULL ELSE ROUND(100.0*COUNT(f.property_id)/MAX(t.np),2) END AS "% of active properties",
   CASE WHEN st.cond IS NULL THEN NULL ELSE COUNT(DISTINCT f.pg_id) END AS "Owner accounts",
   CASE WHEN st.cond IS NULL THEN NULL ELSE ROUND(100.0*COUNT(DISTINCT f.pg_id)/MAX(t.no),2) END AS "% of owner accounts"
  FROM st CROSS JOIN t LEFT JOIN f ON (st.cond='asked' AND f.sends30>0) OR (st.cond='wa' AND f.sends30>0 AND f.wa_owner) OR (st.cond='popup' AND f.sends30>0 AND NOT f.wa_owner)
-   OR (st.cond='heard' AND f.last_ans>=now()-interval '30 days') OR (st.cond='power' AND f.lvl='1 Power') OR (st.cond='nps' AND f.nps30)
+   OR (st.cond='heard' AND f.last_ans>=now()-interval '30 days') OR (st.cond='power' AND f.lvl='1 Heard back in 3 of the last 4 months')
  GROUP BY st.ord, st.step, st.what, st.cond ORDER BY st.ord`,
 trend:`WITH ${BASE},
  s AS (SELECT date_trunc('month', c.created_at AT TIME ZONE 'Asia/Kolkata') mm, COUNT(DISTINCT c.property_id) p FROM property_review_campaigns c JOIN base b ON b.property_id=c.property_id WHERE c.created_at>='2026-01-01' GROUP BY 1),
@@ -62,11 +61,11 @@ trend:`WITH ${BASE},
  SELECT to_char(s.mm,'Mon YYYY') || CASE WHEN s.mm=${M0} THEN ' (so far)' ELSE '' END AS "Month", s.p AS "Properties that sent", COALESCE(a.p,0) AS "Properties that heard back", COALESCE(a.subs,0) AS "Answered surveys" FROM s LEFT JOIN a ON a.mm=s.mm ORDER BY s.mm`,
 levels:`WITH ${FACTS} SELECT lvl AS "Level", COUNT(*) AS "Properties", ${pct("COUNT(*)","SUM(COUNT(*)) OVER ()")} AS "% of active properties", COUNT(DISTINCT pg_id) AS "Owner accounts" FROM f GROUP BY 1 ORDER BY 1`,
  levels_sent:`WITH ${FACTS} SELECT lv.lvl AS "Level", COUNT(f.property_id) AS "Properties", lv.means AS "What it means" FROM ${LVDEF} LEFT JOIN f ON f.lvl=lv.lvl GROUP BY lv.lvl, lv.means ORDER BY 1`,
- owner_levels_sent:`WITH ${FACTS}, o AS (SELECT pg_id, MIN(lvl) best FROM f GROUP BY 1) SELECT lv.lvl AS "Best level of its properties", COUNT(o.pg_id) AS "Owner accounts", lv.means AS "What it means" FROM ${LVDEF} LEFT JOIN o ON o.best=lv.lvl GROUP BY lv.lvl, lv.means ORDER BY 1`,
+ owner_levels_sent:`WITH ${FACTS}, o AS (SELECT pg_id, MIN(lvl) best FROM f GROUP BY 1) SELECT lv.lvl AS "Level of its most active property", COUNT(o.pg_id) AS "Owner accounts", lv.means AS "What it means" FROM ${LVDEF} LEFT JOIN o ON o.best=lv.lvl GROUP BY lv.lvl, lv.means ORDER BY 1`,
  never_props:`WITH ${FACTS} SELECT COUNT(*) FILTER (WHERE lvl='7 Never sent') AS "Properties that never sent a survey", ${pct("COUNT(*) FILTER (WHERE lvl='7 Never sent')","COUNT(*)")} AS "% of all active properties" FROM f`,
  never_owners:`WITH ${FACTS}, o AS (SELECT pg_id, MIN(lvl) best FROM f GROUP BY 1) SELECT COUNT(*) FILTER (WHERE best='7 Never sent') AS "Owner accounts that never sent a survey", ${pct("COUNT(*) FILTER (WHERE best='7 Never sent')","COUNT(*)")} AS "% of all owner accounts" FROM o`,
 owner_levels:`WITH ${FACTS}, o AS (SELECT pg_id, MIN(lvl) best FROM f GROUP BY 1)
- SELECT best AS "Best level of any property", COUNT(*) AS "Owner accounts", ${pct("COUNT(*)","SUM(COUNT(*)) OVER ()")} AS "% of owner accounts" FROM o GROUP BY 1 ORDER BY 1`,
+ SELECT best AS "Level of its most active property", COUNT(*) AS "Owner accounts", ${pct("COUNT(*)","SUM(COUNT(*)) OVER ()")} AS "% of owner accounts" FROM o GROUP BY 1 ORDER BY 1`,
 props:`WITH ${FACTS} SELECT f.pg_name AS "Property", COALESCE(NULLIF(TRIM(o.company_name),''), NULLIF(TRIM(o.owner_name),''), o.pg_name, f.pg_id) AS "Owner", lvl AS "Level", CASE WHEN wa_owner THEN 'WhatsApp + pop-up' ELSE 'Pop-up only' END AS "How tenants get it",
   f.sends30 AS "Sends, last 30 days", tenants_asked30 AS "Tenants asked", answered30 AS "Answered surveys", tenants_ans30 AS "Tenants answering", (last_ans AT TIME ZONE 'Asia/Kolkata')::date AS "Last answer"
  FROM f LEFT JOIN property o ON o.pg_id=f.pg_id AND o.pg_number=1 WHERE ever_sent ORDER BY lvl, answered30 DESC, sends30 DESC`,
@@ -100,7 +99,7 @@ coverage:`WITH ${BASE}, act AS (SELECT t.property_id, COUNT(*) active FROM tenan
  m AS (SELECT date_trunc('month', c.created_at AT TIME ZONE 'Asia/Kolkata') mm, c.property_id, COUNT(DISTINCT c.tenant_id) asked FROM property_review_campaigns c JOIN base b ON b.property_id=c.property_id WHERE c.created_at>='2026-06-01' GROUP BY 1,2),
  r AS (SELECT date_trunc('month', r.created_at AT TIME ZONE 'Asia/Kolkata') mm, r.property_id, COUNT(DISTINCT r.tenant_id) answered FROM property_review_campaign_results r JOIN base b ON b.property_id=r.property_id JOIN tenant tt ON tt.id=r.tenant_id AND tt.status=1 AND tt.property_id=r.property_id WHERE r.created_at>='2026-06-01' GROUP BY 1,2)
  SELECT to_char(m.mm,'Mon YYYY') || CASE WHEN m.mm=${M0} THEN ' (so far)' ELSE '' END AS "Month", COUNT(*) AS "Properties that asked",
-  COUNT(r.property_id) AS "Properties that heard back", ROUND((PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY 100.0*r.answered/act.active) FILTER (WHERE r.property_id IS NOT NULL))::numeric,1) AS "Typical % of active tenants answering (where any answered)"
+  COUNT(r.property_id) AS "Properties that heard back", ROUND((PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY 100.0*r.answered/act.active) FILTER (WHERE r.property_id IS NOT NULL))::numeric,1) AS "Middle property: % of its active tenants answering"
  FROM m JOIN act ON act.property_id=m.property_id LEFT JOIN r ON r.mm=m.mm AND r.property_id=m.property_id GROUP BY m.mm ORDER BY m.mm`,
 nps:`WITH ${BASE}, n AS (SELECT date_trunc('month', ans.created_at AT TIME ZONE 'Asia/Kolkata') mm, ans.answer_value v, ans.property_id, ans.tenant_id FROM property_review_campaign_result_answers ans JOIN property_review_campaign_results r ON r.id=ans.property_review_campaign_results_id JOIN property_templates_questions_metadata q ON q.id=r.property_templates_questions_metadata_id JOIN base b ON b.property_id=ans.property_id WHERE q.type=2 AND ans.answer_value ~ '^[0-9]+$' AND ans.created_at>='2026-01-01')
  SELECT to_char(mm,'Mon YYYY') || CASE WHEN mm=${M0} THEN ' so far' ELSE '' END || ' (' || COUNT(*) || ' answers)' AS "Month", COUNT(*) AS "NPS answers", COUNT(DISTINCT property_id) AS "Properties", COUNT(*) FILTER (WHERE v::int>=9) AS "Promoters (9-10)", COUNT(*) FILTER (WHERE v::int<=6) AS "Detractors (0-6)",

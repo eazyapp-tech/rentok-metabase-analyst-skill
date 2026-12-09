@@ -40,11 +40,11 @@ const FACTS = `${BASE}, ${TB}, ${CR},
    COALESCE(t.act,0) act, COALESCE(t.act_ver,0) act_ver, COALESCE(t.act,0)-COALESCE(t.act_ver,0) act_unver, COALESCE(t.mi30,0) mi30, COALESCE(t.mi30_ver,0) mi30_ver,
    COALESCE(t.mi30,0)-COALESCE(t.mi30_ver,0) mi30_unver, COALESCE(t.mi90,0) mi90, COALESCE(t.old_flag,0) old_flag, COALESCE(a.ok30,0) ok30, COALESCE(a.try30,0) try30, COALESCE(a.ten30,0) ten30,
    a.last_ver, COALESCE(a.m4,0) m4, cr.left_ credits_left, (cr.left_<=0) no_credits,
-   CASE WHEN a.last_ver>=now()-interval '30 days' AND a.m4>=3 THEN '1 Power'
-        WHEN a.last_ver>=now()-interval '30 days' AND a.m4>=2 THEN '2 Regular'
-        WHEN a.last_ver>=now()-interval '30 days' THEN '3 Light'
-        WHEN a.last_ver>=now()-interval '60 days' THEN '4 Slipping'
-        WHEN a.last_ver IS NOT NULL THEN '5 Dormant'
+   CASE WHEN a.last_ver>=now()-interval '30 days' AND a.m4>=3 THEN '1 Verifying in 3 of the last 4 months'
+        WHEN a.last_ver>=now()-interval '30 days' AND a.m4>=2 THEN '2 Verifying in 2 of the last 4 months'
+        WHEN a.last_ver>=now()-interval '30 days' THEN '3 Verifying in the last 30 days only'
+        WHEN a.last_ver>=now()-interval '60 days' THEN '4 Stopped verifying 31 to 60 days ago'
+        WHEN a.last_ver IS NOT NULL THEN '5 Stopped verifying over 60 days ago'
         WHEN p.do_tenant_kyc AND COALESCE(p.tenant_kyc_setting,0)<>0 THEN '6 On, never verified'
         ELSE '7 Switched off, never verified' END lvl
   FROM base b JOIN property p ON p.id=b.property_id LEFT JOIN ten t ON t.property_id=b.property_id LEFT JOIN agg a ON a.property_id=b.property_id LEFT JOIN cr ON cr.pg_id=b.pg_id)`;
@@ -54,11 +54,11 @@ const PM = `pm AS MATERIALIZED (SELECT lp.pg_id, string_agg(DISTINCT hp.pg_name,
    WHERE hp.pg_id='Rt7Oa2L3A4PiHb0NvSh2rQvods93' AND t.status IN (1,2) AND LENGTH(t.firebase_id)=36 AND lp.pg_id IN (SELECT pg_id FROM base) GROUP BY 1)`;
 const OWNF = (o, p) => `[[AND (COALESCE(own.nm, ${o}) ILIKE '%' || {{owner}} || '%' OR ${p} ILIKE '%' || {{owner}} || '%')]]`;
 const NEXT = `CASE WHEN f.no_credits AND f.mi30_unver>0 THEN 'Out of credits: top up'
-   WHEN f.lvl='1 Power' AND f.mi30_unver=0 THEN 'Keep going' WHEN f.lvl IN ('1 Power','2 Regular','3 Light') THEN 'Verify the new tenants left'
-   WHEN f.lvl IN ('4 Slipping','5 Dormant') THEN 'Call and restart' WHEN f.lvl='6 On, never verified' THEN 'Show how tenants verify'
+   WHEN f.lvl='1 Verifying in 3 of the last 4 months' AND f.mi30_unver=0 THEN 'Keep going' WHEN f.lvl IN ('1 Verifying in 3 of the last 4 months','2 Verifying in 2 of the last 4 months','3 Verifying in the last 30 days only') THEN 'Verify the new tenants left'
+   WHEN f.lvl IN ('4 Stopped verifying 31 to 60 days ago','5 Stopped verifying over 60 days ago') THEN 'Call and restart' WHEN f.lvl='6 On, never verified' THEN 'Show how tenants verify'
    ELSE 'Ask why KYC is off' END`;
-const LVDEF = `(VALUES ('1 Power','Tenants verified in 3 of the last 4 months, one of them in the last 30 days'),('2 Regular','Verified in the last 30 days and in 2 of the last 4 months'),
-  ('3 Light','Verified in the last 30 days only'),('4 Slipping','Last tenant verified 31 to 60 days ago'),('5 Dormant','Verified before, nobody in 60 days'),
+const LVDEF = `(VALUES ('1 Verifying in 3 of the last 4 months','Tenants verified in 3 of the last 4 months, one of them in the last 30 days'),('2 Verifying in 2 of the last 4 months','Verified in the last 30 days and in 2 of the last 4 months'),
+  ('3 Verifying in the last 30 days only','Verified in the last 30 days only'),('4 Stopped verifying 31 to 60 days ago','Last tenant verified 31 to 60 days ago'),('5 Stopped verifying over 60 days ago','Verified before, nobody in 60 days'),
   ('6 On, never verified','KYC switched on, no tenant ever verified'),('7 Switched off, never verified','KYC switched off, no tenant ever verified')) lv(lvl, means)`;
 const CL = (c) => `GREATEST(${c},0)`; // below zero = more checks on record than credits on record; shown as 0, none left
 const pct = (n, d) => `ROUND(100.0*${n}/NULLIF(${d},0),1)`;
@@ -88,9 +88,9 @@ const NEW = {
   ex_power: { name: "KYC · Properties verifying tenants in 3 of the last 4 months", display: "smartscalar", vs: {}, sql: big("p.la > t.tt - interval '30 days' AND p.m4 >= 3") },
   ex_ten: { name: "KYC · Tenants staying today who are verified", display: "scalar", vs: {}, sql: `WITH ${FACTS} SELECT SUM(act_ver) AS "Active tenants verified" FROM f` },
   ex_props_pct: { name: "KYC · share of properties verifying", display: "scalar", vs: sfx("of active properties", "% of active properties"),
-    sql: `WITH ${FACTS} SELECT ${pct("COUNT(*) FILTER (WHERE lvl IN ('1 Power','2 Regular','3 Light'))", "COUNT(*)")} AS "of active properties" FROM f` },
+    sql: `WITH ${FACTS} SELECT ${pct("COUNT(*) FILTER (WHERE lvl IN ('1 Verifying in 3 of the last 4 months','2 Verifying in 2 of the last 4 months','3 Verifying in the last 30 days only'))", "COUNT(*)")} AS "of active properties" FROM f` },
   ex_power_pct: { name: "KYC · share 3 of 4 months", display: "scalar", vs: sfx("of active properties", "% of active properties"),
-    sql: `WITH ${FACTS} SELECT ${pct("COUNT(*) FILTER (WHERE lvl='1 Power')", "COUNT(*)")} AS "of active properties" FROM f` },
+    sql: `WITH ${FACTS} SELECT ${pct("COUNT(*) FILTER (WHERE lvl='1 Verifying in 3 of the last 4 months')", "COUNT(*)")} AS "of active properties" FROM f` },
   ex_ten_pct: { name: "KYC · share of active tenants verified", display: "scalar", vs: sfx("of active tenants", "% of active tenants"),
     sql: `WITH ${FACTS} SELECT ${pct("SUM(act_ver)", "SUM(act)")} AS "of active tenants" FROM f` },
   ex_mi: { name: "KYC · New tenants verified, last 30 days", display: "table", vs: {},
@@ -111,7 +111,7 @@ const NEW = {
   (7,'7 Every new tenant verified','Tenants moved in during the last 30 days, and all of them are verified','all'))
  SELECT st.step AS "Step", st.what AS "What is counted", COUNT(f.property_id) AS "Properties", ROUND(100.0*COUNT(f.property_id)/MAX(t.np),1) AS "% of active properties", COUNT(DISTINCT f.pg_id) AS "Owner accounts", MAX(t.np) AS "Out of active properties"
  FROM st CROSS JOIN t LEFT JOIN f ON (st.cond='on' AND f.sw_on) OR (st.cond='mi' AND f.mi30>0) OR (st.cond='try' AND f.try30>0) OR (st.cond='ver' AND f.ok30>0)
-   OR (st.cond='miver' AND f.mi30_ver>0) OR (st.cond='power' AND f.lvl='1 Power') OR (st.cond='all' AND f.mi30>0 AND f.mi30_unver=0)
+   OR (st.cond='miver' AND f.mi30_ver>0) OR (st.cond='power' AND f.lvl='1 Verifying in 3 of the last 4 months') OR (st.cond='all' AND f.mi30>0 AND f.mi30_unver=0)
  GROUP BY st.ord, st.step, st.what ORDER BY st.ord` },
   rev_now: { name: "KYC · Revenue: credits, money received, money left", display: "table", vs: {},
     sql: `WITH ${FACTS}, ${SHK},
@@ -159,7 +159,7 @@ const NEW = {
     sql: `WITH ${FACTS} SELECT lv.lvl AS "Level", lv.means AS "What it means", COUNT(f.property_id) AS "Properties", ${pct("COUNT(f.property_id)", "SUM(COUNT(f.property_id)) OVER ()")} AS "% of active properties",
   COUNT(DISTINCT f.pg_id) AS "Owner accounts with a property at this level", COALESCE(SUM(f.act),0) AS "Active tenants", COALESCE(SUM(f.act_unver),0) AS "Not verified" FROM ${LVDEF} LEFT JOIN f ON f.lvl=lv.lvl GROUP BY 1,2 ORDER BY 1` },
   owner_levels: { name: "KYC · Levels, owner accounts", display: "table", vs: {},
-    sql: `WITH ${FACTS}, o AS (SELECT pg_id, MIN(lvl) best FROM f GROUP BY 1) SELECT lv.lvl AS "Best level of its properties", COUNT(o.pg_id) AS "Owner accounts" FROM ${LVDEF} LEFT JOIN o ON o.best=lv.lvl GROUP BY 1 ORDER BY 1` },
+    sql: `WITH ${FACTS}, o AS (SELECT pg_id, MIN(lvl) best FROM f GROUP BY 1) SELECT lv.lvl AS "Level of its most active property", COUNT(o.pg_id) AS "Owner accounts" FROM ${LVDEF} LEFT JOIN o ON o.best=lv.lvl GROUP BY 1 ORDER BY 1` },
   keep: { name: "KYC · Do properties keep verifying? By month of the first one", display: "table", vs: {},
     sql: `WITH ${BASE}, ${TB}, pm_ AS (SELECT DISTINCT property_id, date_trunc('month', (created_at AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Kolkata') mm FROM kh WHERE vs=1),
  fst AS (SELECT property_id, MIN(mm) f FROM pm_ GROUP BY 1)
@@ -180,10 +180,10 @@ const NEW = {
   COUNT(*) FILTER (WHERE ok30>0) AS "Properties that verified a tenant (30 days)" FROM f GROUP BY 1 ORDER BY 2 DESC` },
   act_credits: { name: "KYC · No credits left, tenants moving in", display: "table", vs: {}, sql: ACT("l.no_credits AND l.mi30>0", "SUM(l.mi30_unver) DESC") },
   act_never: { name: "KYC · On, never verified, tenants living there", display: "table", vs: {}, sql: ACT("l.lvl='6 On, never verified' AND l.act>0") },
-  act_slip: { name: "KYC · Used to verify, stopped", display: "table", vs: {}, sql: ACT("l.lvl IN ('4 Slipping','5 Dormant')") },
-  act_low: { name: "KYC · Verifying, but most new tenants not verified", display: "table", vs: {}, sql: ACT("l.lvl IN ('1 Power','2 Regular','3 Light') AND l.mi30>=4 AND l.mi30_ver*4 < l.mi30", "SUM(l.mi30_unver) DESC") },
+  act_slip: { name: "KYC · Used to verify, stopped", display: "table", vs: {}, sql: ACT("l.lvl IN ('4 Stopped verifying 31 to 60 days ago','5 Stopped verifying over 60 days ago')") },
+  act_low: { name: "KYC · Verifying, but most new tenants not verified", display: "table", vs: {}, sql: ACT("l.lvl IN ('1 Verifying in 3 of the last 4 months','2 Verifying in 2 of the last 4 months','3 Verifying in the last 30 days only') AND l.mi30>=4 AND l.mi30_ver*4 < l.mi30", "SUM(l.mi30_unver) DESC") },
   act_off: { name: "KYC · KYC switched off", display: "table", vs: {}, sql: ACT("NOT l.sw_on") },
-  act_backlog: { name: "KYC · Verifying, but most tenants living there not verified", display: "table", vs: {}, sql: ACT("l.lvl IN ('1 Power','2 Regular','3 Light') AND l.act>=10 AND l.act_ver*2 < l.act") },
+  act_backlog: { name: "KYC · Verifying, but most tenants living there not verified", display: "table", vs: {}, sql: ACT("l.lvl IN ('1 Verifying in 3 of the last 4 months','2 Verifying in 2 of the last 4 months','3 Verifying in the last 30 days only') AND l.act>=10 AND l.act_ver*2 < l.act") },
   props: { name: "KYC · Every active property, its level and next action", display: "table", vs: {},
     sql: `WITH ${FACTS}, ${OWN}, ${PM}
  SELECT f.pg_name AS "Property", own.nm AS "Owner", pr.city AS "City", COALESCE(pm.nm,'not assigned') AS "Portfolio manager", f.lvl AS "Level", ${NEXT} AS "Next action", f.setting AS "KYC setting",
@@ -193,7 +193,7 @@ const NEW = {
  WHERE TRUE [[AND f.lvl = {{level}}]] ${OWNF("f.pg_id", "f.pg_name")} ORDER BY f.lvl, f.act_unver DESC` },
   owners_lvl: { name: "KYC · Which owners, at what level", display: "table", vs: {},
     sql: `WITH ${FACTS}, ${OWN}, ${PM}
- SELECT MAX(COALESCE(own.nm, f.pg_id)) AS "Owner", COALESCE(MAX(pm.nm),'not assigned') AS "Portfolio manager", MIN(f.lvl) AS "Best level of its properties", COUNT(*) AS "Active properties", COUNT(*) FILTER (WHERE f.lvl >= '4') AS "Properties not verifying now",
+ SELECT MAX(COALESCE(own.nm, f.pg_id)) AS "Owner", COALESCE(MAX(pm.nm),'not assigned') AS "Portfolio manager", MIN(f.lvl) AS "Level of its most active property", COUNT(*) AS "Active properties", COUNT(*) FILTER (WHERE f.lvl >= '4') AS "Properties not verifying now",
   SUM(f.act) AS "Active tenants", SUM(f.act_unver) AS "Not verified", SUM(f.mi30_unver) AS "Moved in, not verified (30 days)", ${RS}*SUM(f.mi30_unver) AS "Rs not earned (new tenants not verified x Rs ${RS})",
   ${CL("MIN(f.credits_left)")} AS "KYC Credits left", ${ISTU("MAX(f.last_ver)")} AS "Last tenant verified"
  FROM f LEFT JOIN own ON own.pg_id=f.pg_id LEFT JOIN pm ON pm.pg_id=f.pg_id
@@ -214,7 +214,7 @@ const NOTE = {
   weekly_tbl: "The same weeks in time order: properties, and tenants verified. One tenant or task counts once per week.",
   movein_month: "Tenants by the month they joined, and how many of them have passed a KYC check. Staying and moved-out tenants both count. Recent months can still rise as tenants verify late. This month is not finished, marked so far.",
   levels: "Every active property gets one level. On, never verified = KYC setting on, no tenant ever verified. Switched off, never verified = KYC setting off and nobody ever verified. A property that is off now but verified before keeps its use level; the switched-off list has them all. An owner with properties at several levels counts in each row, so the owner column does not add up to the owner table beside it.",
-  owner_levels: "Each owner account counted once, at the best level of any of its properties. Levels are explained in the table beside it.",
+  owner_levels: "Each owner account counted once, at the level of its most active property. Levels are explained in the table beside it.",
   keep: "Properties grouped by the month their first tenant was verified. Verified a tenant the month after = at least one tenant verified in the next calendar month. A month that has not closed shows 'not measurable yet'.",
   method: "Every KYC check in the last 30 days at active properties. eKYC = Aadhaar OTP, Aadhaar through DigiLocker, Aadhaar e-sign or PAN OTP. Photo or by hand = a document photo check, or marked by the team. PAN card photo has a low pass rate because a photo check needs a readable picture.",
   setting: "The property's KYC setting. 'Setting chosen but KYC switched off' = a tenant group is chosen but KYC itself is off, so it does not run in the tenant app.",
@@ -226,7 +226,7 @@ const NOTE = {
   act_backlog: "Verified a tenant in the last 30 days, but fewer than half of its 10 or more tenants living there are verified. Suggested action: verify the tenants already living there. Ranked by tenants not verified.",
   old_flag: "Tenants staying today at active properties, marked Aadhaar verified on their profile (by the team or an old app version) with no KYC check on record. Older data. The page counts them as not verified.",
   props: "Every active property, with its level and next action. Sorted by level, then most tenants not verified. Pick a level in the Level filter to get a working list. KYC Credits left 0 = none left; the record sometimes shows more checks than credits, shown as 0. Metabase shows the first 2,000 rows here; download the card (the arrow at its top right) for all of them.",
-  owners_lvl: "The same, one row per owner account, most tenants not verified first. Metabase shows the first 2,000 rows; download the card for all of them. Best level = the best level of any of its properties; Properties not verifying now counts the slipping, dormant and never-verified ones behind it. Rs not earned = new tenants not verified in 30 days x Rs 49. The Level filter picks owners by their best level.",
+  owners_lvl: "The same, one row per owner account, most tenants not verified first. Metabase shows the first 2,000 rows; download the card for all of them. Level of its most active property is the owner's level; Properties not verifying now counts the ones that stopped or never verified behind it. Rs not earned = new tenants not verified in 30 days x Rs 49. The Level filter picks owners by the level of their most active property.",
 };
 
 const TITLE = {
@@ -239,7 +239,7 @@ const TITLE = {
   method: "How tenants were verified (30 days)", setting: "The KYC setting, and use",
   act_credits: "No KYC Credits left, tenants moving in: top up", act_never: "KYC switched on, never verified: show how tenants verify",
   act_slip: "Used to verify, stopped: call and restart", act_low: "Most new tenants not verified: remind at move-in", act_off: "KYC switched off: ask why", act_backlog: "Most tenants living there not verified: verify them", old_flag: "Tenants staying today, marked verified with no check on record",
-  props: "Every active property, its level and next action", owners_lvl: "Which owners, at their best level",
+  props: "Every active property, its level and next action", owners_lvl: "Which owners, at what level",
 };
 
 const H = (t) => ({ text: `## ${t}`, w: 24, h: 1 }), T = (text, h, w = 24) => ({ text, w, h }), K = (card, w, h) => ({ card, w, h });
@@ -282,13 +282,13 @@ const layout = [
 - **Verified:** the tenant passed a KYC check. **eKYC:** Aadhaar OTP (the code goes to the phone linked to the tenant's Aadhaar), Aadhaar through DigiLocker, Aadhaar e-sign or PAN OTP.
 - **KYC Credits:** one Aadhaar check. Credits belong to the owner account. Every new property comes with 5 free. In-app list price Rs 99; the RentOk team sells them outside the app, at an average Rs 49. Money on this page uses the average Rs 49.
 - **Moved in / new tenant:** a tenant whose joining date is in the last 30 days, still staying or already left. **Money left on the table:** new tenants not verified, at the average Rs 49 each. **Blocked:** of those, the ones at owners with no credits left.
-- **Owner account:** one owner's RentOk sign-up, holding all their properties. An owner account takes the best level of any of its properties.
-- **Power / in 3 of the last 4 months:** tenants verified in 3 of the last 4 calendar months, one of them in the last 30 days. **Regular:** last 30 days and 2 of the last 4 months. **Light:** last 30 days only. **Slipping:** last verified 31 to 60 days ago. **Dormant:** verified before, nothing in 60 days. **On, never verified:** KYC setting on, nobody ever verified. **Switched off, never verified:** KYC setting off and nobody ever verified.`, 7),
+- **Owner account:** one owner's RentOk sign-up, holding all their properties. An owner account takes the level of its most active property.
+- **Levels:** each level's name says what it means. **Verifying in 3 of the last 4 months:** tenants verified in 3 of the last 4 calendar months, one of them in the last 30 days; one month can be missed. **Verifying in 2 of the last 4 months:** the last 30 days and one more of the last 4 months. **Verifying in the last 30 days only:** the last 30 days and no other month. **Stopped verifying 31 to 60 days ago** and **over 60 days ago:** when the last tenant was verified. **On, never verified:** KYC setting on, nobody ever verified. **Switched off, never verified:** KYC setting off and nobody ever verified.`, 7),
 ];
 
 NEW.weekly_tbl = { name: NEW.weekly.name.replace(/·.*/, "· Week by week, the numbers"), display: "table", vs: {}, sql: NEW.weekly.sql };
 const sqlOf = (k) => NEW[k]?.sql;
-const LEVELS = ["1 Power", "2 Regular", "3 Light", "4 Slipping", "5 Dormant", "6 On, never verified", "7 Switched off, never verified"];
+const LEVELS = ["1 Verifying in 3 of the last 4 months", "2 Verifying in 2 of the last 4 months", "3 Verifying in the last 30 days only", "4 Stopped verifying 31 to 60 days ago", "5 Stopped verifying over 60 days ago", "6 On, never verified", "7 Switched off, never verified"];
 const SH = ["Any Sales Hub account", "Paid plan running today", "Not in Sales Hub"];
 module.exports = {
   dashboardId: Number(require("./built.json").did), tabName: "KYC", NEW, NOTE, TITLE, layout, sqlOf,
@@ -302,7 +302,7 @@ module.exports = {
     for (const v of ["all", ...SH]) {
       const hd = g("ex_props", v)?.at(-1)[1], power = g("ex_power", v)?.at(-1)[1], ch = g("chain", v);
       eq(hd, ch?.[3][2], `${v}: headline = chain step 4`); eq(power, ch?.[5][2], `${v}: 3 of 4 months = chain Power`);
-      eq(power, n(v, "1 Power"), `${v}: 3 of 4 months = levels Power`); eq(hd, n(v, "1 Power") + n(v, "2 Regular") + n(v, "3 Light"), `${v}: headline = Power + Regular + Light`);
+      eq(power, n(v, "1 Verifying in 3 of the last 4 months"), `${v}: 3 of 4 months = levels Power`); eq(hd, n(v, "1 Verifying in 3 of the last 4 months") + n(v, "2 Verifying in 2 of the last 4 months") + n(v, "3 Verifying in the last 30 days only"), `${v}: headline = Power + Regular + Light`);
       const rv = g("rev_now", v), row = (w) => rv?.find((r) => r[0].startsWith(w)); eq(Number(row("Of them, at owners with no")?.[1] ?? 0) <= Number(row("Tenants moved in")?.[1] ?? 0), true, `${v}: blocked <= left on the table`);
       eq(Math.abs(Number(g("ex_mi", v)?.[0][3]) - Number(row("Tenants moved in")?.[1])) <= 2, true, `${v}: new tenants not verified agree, glance ${g("ex_mi", v)?.[0][3]} vs revenue ${row("Tenants moved in")?.[1]} (within 2: fetched seconds apart)`);
       eq(!!g("ex_lever", v)?.[0]?.[0], true, `${v}: lever sentence not blank`);
@@ -318,9 +318,9 @@ module.exports = {
     eq(ls, b, "levels add up to card 1480 active properties"); eq(ps, b, "every active property is in the table");
     eq(Math.abs(g("ex_props").at(-1)[1] - iv) <= 3, true, `headline ${g("ex_props").at(-1)[1]} = independent count ${iv} (within 3)`);
     eq(Math.abs(Number(g("rev_now")[0][1]) - iu) <= 3, true, `credits used ${g("rev_now")[0][1]} = independent count ${iu} (within 3)`);
-    const pw = await mb.run(sqlOf("props"), P("level", "1 Power")); eq(pw.rows?.length, g("ex_power").at(-1)[1], "Level filter Power lists the power properties");
+    const pw = await mb.run(sqlOf("props"), P("level", "1 Verifying in 3 of the last 4 months")); eq(pw.rows?.length, g("ex_power").at(-1)[1], "Level filter Power lists the power properties");
     for (const L of LEVELS) { const q = await mb.run(`SELECT (SELECT COUNT(*) FROM (${sqlOf("props")}) a), (SELECT SUM("Properties") FROM (${sqlOf("levels")}) b WHERE "Level"='${L}')`, P("level", L)); eq(Number(q.rows?.[0][0]), Number(q.rows?.[0][1] ?? 0), `Level filter '${L}' lists exactly that level`); }
-    const ow = await mb.run(sqlOf("owners_lvl"), P("level", "1 Power")); eq(!!ow.rows && ow.rows.every((r) => r[2] === "1 Power"), true, `Level filter on owners (${ow.rows?.length} rows)`);
+    const ow = await mb.run(sqlOf("owners_lvl"), P("level", "1 Verifying in 3 of the last 4 months")); eq(!!ow.rows && ow.rows.every((r) => r[2] === "1 Verifying in 3 of the last 4 months"), true, `Level filter on owners (${ow.rows?.length} rows)`);
     const first = g("owners_lvl")?.[0]?.[0] || "", word = (first.match(/[A-Za-z]{4,}/) || [""])[0];
     const os = await mb.run(sqlOf("owners_lvl"), P("owner", word)); eq(!!os.rows?.length && os.rows.some((r) => r[0] === first), true, `owner search '${word}' finds ${first} (${os.rows?.length} rows)`);
     for (const k of ["act_credits", "act_never", "act_slip", "act_low", "act_backlog", "act_off"]) { const r = await mb.run(sqlOf(k), P("owner", word)); eq(!!r.rows, true, `${k} with owner search runs (${r.rows?.length} rows)`); }

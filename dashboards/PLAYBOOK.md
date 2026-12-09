@@ -84,13 +84,15 @@ Every property gets exactly one level. Use the same seven shapes for every featu
 
 | Level | Rule |
 |---|---|
-| Power | Used in 3 of the last 4 months, one of them the last 30 days |
-| Regular | Used in the last 30 days, and in 2 of the last 4 months |
-| Light | Used in the last 30 days only |
-| Slipping | Last used 31 to 60 days ago |
-| Dormant | Used before, nothing in 60 days |
+| Doing it in 3 of the last 4 months | Used in 3 of the last 4 months, one of them the last 30 days |
+| Doing it in 2 of the last 4 months | Used in the last 30 days, and in 2 of the last 4 months |
+| Doing it in the last 30 days only | Used in the last 30 days only |
+| Stopped 31 to 60 days ago | Last used 31 to 60 days ago |
+| Stopped over 60 days ago | Used before, nothing in 60 days |
 | Set up, never used | Switched on, no use ever |
 | Never set up | Not switched on |
+
+Each feature names the level with its own verb (Reviews: "Heard back in 3 of the last 4 months"; Tasks: "Submitting ..."; KYC: "Verifying ..."). Never use one-word names like Power or Dormant: a reader cannot tell what they mean without the glossary (Sanchay, 9 Dec, after the names failed every fresh-eyes pass).
 
 There is no minimum volume (Sanchay, 8 Dec, on Reviews: "Drop it").
 
@@ -145,7 +147,7 @@ dashboards/
 Every spec's `checks()` proves at least these:
 
 - The headline equals the chain step and the sum of its levels.
-- The habit count equals the Power level.
+- The habit count equals the "3 of the last 4 months" level.
 - "In Sales Hub" plus "not in Sales Hub" equals all.
 - The Level filter returns exactly that level's properties, and the owner search returns that owner.
 
@@ -170,6 +172,7 @@ A check that only compares two cards built on the same assumption proves nothing
 - **`kyc_history` has no index on `tenant_uuid`.** Join it from a `MATERIALIZED` set of the base's tenants, never with `EXISTS` per tenant (that took 45 to 70 seconds in the app's own recap code).
 - **Owner name.** It is the `company_name`, else `owner_name`, else `pg_name` of the owner's first property. Rows group by owner account (`pg_id`) and only show the name: grouping by name merged 11 unrelated accounts called "Owner", 8 called "Vikas" and 5 called "Admin" (Codex, 9 Dec 2026).
 - **A filter can change the plan.** A list that runs in 2 seconds with no filter timed out (over 60 seconds) with the Sales Hub filter, because Postgres inlined the CTEs into a different plan. Mark every CTE the list reuses `MATERIALIZED` (base, facts, owner names, tenant counts). Tasks act lists went from timeouts to 2 seconds (9 Dec 2026).
+- **Some times are stored in India time, not UTC.** The backend's `getCreatedAt()` adds 330 minutes before saving, so these columns hold India wall-clock time with no zone: `task_instance.submitted_at`, `invoices.created_at`, `complaints.created_at`, `wallet.created_at` (measured 9 Dec 2026: their newest row sits 5.5 hours ahead of UTC now). Compared with `now()`, the last 5.5 hours look like the future and drop out, so Tasks lost the morning's work when checked at 11 AM and passed at 4 AM. Read such a column as `(col AT TIME ZONE 'Asia/Kolkata')` to get the real moment, and take its India day or month straight from `col`. Before using any new time column, compare its newest value with `now()`.
 - **Add-on money is in Sales Hub bills.** Invoices on the RentOk plans account (`Rt7Oa2L3A4PiHb0NvSh2rQvods93`, test portfolios 1, 6, 7, 8, 9 left out), told apart by the free-text `due_type`. KYC packs (often with stamps and police verification) were Rs 10.2 lakh in 30 days, against Rs 12,108 bought in the app. Never value KYC money from `kyc_payments` alone.
 - **Autopay fees come from the payment.** Use `payments.non_settlement_amount` minus the platform fee on the same payment; `settlement_deductions` misses about 2,300 fees from mid October to mid November. `payment_gateway` can be null: wrap any test on it in `COALESCE(..., false)` before `NOT`.
 
