@@ -1,36 +1,69 @@
-00.png | The goal is monthly tenant feedback, with sustained feedback in 3 of 4 months as the main measure. | I would focus the team on moving active properties from sending surveys to receiving answers repeatedly. | READ  
-02.png | Only 8 properties heard from tenants in 3 of the last 4 months, unchanged from last month. | I would inspect those 8 successes and turn their process into a repeatable owner workflow. | READ  
-03.png | 44 properties heard from tenants in the last 30 days, up from 37. | I would identify what created the seven-property increase and repeat it. | READ  
-04.png | 71 tenants answered in the last 30 days, down from 112. | I would investigate the fall by sending channel, property and survey timing before changing the campaign. | READ  
-11.png | WhatsApp appears to get more answers than the app pop-up, but only 28 of 323 properties used it. | I would enable WhatsApp for more eligible properties and measure whether answers rise. | UNCLEAR: the 6.47% and 1.19% rates do not say exactly what each percentage is calculated from.  
-13.png | Of 323 properties that asked, 44 heard back and only 8 sustained feedback across 3 of 4 months, while owner reading is not measured. | I would first expand WhatsApp delivery, then add tracking for owners opening answers. | READ  
-15.png | Weekly properties hearing from tenants fell from a peak of 54 to the mid-30s, then recovered to 44 in the current partial week. | I would examine what caused the September peak and the October decline, then set a weekly recovery target. | READ  
-16.png | The weekly total changes through properties hearing for the first time, returning, or going silent. | I would reduce the large number going silent and repeat the weeks that added many first-time properties. | UNCLEAR: “Came back” does not define how long a property had been silent or what qualifies it as returning.  
-17.png | Survey sending grew sharply, but properties hearing back stayed much lower and fell from 81 in July to 68 in November. | I would treat answer rate, not survey volume, as the problem and compare channel and timing across months. | READ  
-19.png | 496 properties ever sent a survey, 323 sent recently, 44 recently heard back and 8 heard back consistently. | I would prioritise converting recent senders into answered and repeat-feedback properties. | MISREAD: the ordered bars look like one conversion funnel, but they mix “ever,” last 30 days and last 4 months, so they are not one comparable group.  
-20.png | 7,355 active properties, 93.68% of all active properties, have never sent a survey. | I would make first-survey activation the immediate growth priority and segment these properties by owner and activity. | READ  
-21.png | 2,313 owner accounts, 94.76% of all owner accounts, have never sent a survey. | I would target account-level onboarding because the problem affects nearly the entire owner base. | READ
-22.png | Of 496 properties that ever sent a survey, 351 never received an answer and another 101 have heard nothing for over 30 days. I would fix the first-response journey first, then investigate the 101 properties that lost responses. READ  
-23.png | Of 128 owner accounts that ever sent, 80 have never received an answer at any property and only 13 heard back recently. I would contact the 80 unsuccessful owners and identify where setup, delivery, or tenant participation failed. READ  
-25.png | It appears to compare whether properties received another answer 31–60, 61–90, and 91–120 days after their first answer. I would not make a retention decision until the chart separates zero results from periods that have not elapsed yet. UNCLEAR: blank bars could mean zero repeat answers or that the cohort has not existed long enough.  
-26.png | Among 101 properties that stopped hearing back, 53 kept sending while tenants stopped answering, and owners stopped sending at 47. I would treat tenant fatigue and owner inactivity as separate problems and investigate the 53 still sending first. READ  
-28.png | Tenants answered 6.47% of the time with WhatsApp plus the app pop-up, versus 1.19% with the app pop-up alone. I would run a larger controlled WhatsApp trial before expanding it because the card does not show whether the groups are comparable. READ  
-29.png | Daily one-question sends produce 85.35% of all answers but only 0.03 answers per 100 sends, compared with 0.07 for other surveys. I would reduce daily one-question volume and test whether fewer, better-timed questions improve response. MISREAD: “Surveys” is undefined, and 402 answered surveys exceeding 392 surveys makes the columns appear contradictory.  
-30.png | WhatsApp plus the app pop-up reached 170 tenants across 28 properties under one owner account, while app-only reached 4,522 tenants across 295 properties and 60 owners. I would not generalise the WhatsApp result from one owner and would run it across a broader matched group. READ  
-31.png | On 31.9% of tenant-days when a tenant received any survey, that tenant received more than 10 surveys. I would introduce a per-tenant daily limit immediately and measure whether responses improve. READ  
-32.png | More than 10 surveys were sent on 31.93% of tenant-days, nearly as often as exactly one survey at 37.04%. I would find which automations are stacking sends and enforce one coordinated daily schedule per tenant. READ  
-33.png | More properties asked tenants over time, but few heard back, while the reported answering rate rose from 4.9% in June to 14.3% in November. I would identify what changed around September before treating the increase as genuine improvement. UNCLEAR: “middle property” does not say whether it means the middle of all properties that asked or only properties that received an answer.  
-34.png | Of 6,285 active tenants at properties that asked recently, 4,197 were asked but only 54 answered, while 2,088 were not asked at all. I would first fix the extremely low response among tenants already reached, then close the 33.2% coverage gap. READ  
-36.png | Monthly tenant NPS is mostly negative and highly unstable, ranging from 60 to −100 with only 2–122 answers per month. I would stop using individual months for decisions, combine periods until the sample is credible, and investigate the reasons behind detractor scores. READ
-37.png | Paid-plan share is highest among owners who heard from tenants recently, but this shows association, not cause. I would test whether getting answers increases willingness to pay. | READ  
-39.png | The dashboard has four owner lists with suggested actions, manager filters, and named large properties, but cannot identify owners who opened Reviews without sending. I would fix property tracking and add the missing fifth list. | READ  
-40.png | These owners rely on app pop-ups, received no answers for 30 days, and should add survey WhatsApp. I would ask their portfolio managers to enable WhatsApp and monitor whether answers resume. | UNCLEAR: “-” under last tenant answer could mean never answered or missing data.  
-41.png | These owners repeatedly sent more than 10 surveys to the same tenant in one day. I would stop the excessive schedules immediately and prevent more than one intended survey per tenant per day. | READ  
-42.png | These owners previously received tenant answers but have since gone silent. I would have the portfolio manager call them and restart a monthly check-in. | UNCLEAR: the card does not say how long an owner must be silent to enter this list.  
-43.png | These are large paid owners who have never sent a survey through Reviews. I would arrange a targeted Reviews walkthrough, starting with the owners covering the most tenants. | READ  
-45.png | Move-out ratings are used more widely and score higher than complaint ratings, while food ratings recorded nothing in the last 30 days. I would investigate whether food ratings are unused or broken, then improve the lower complaint experience. | READ  
-46.png | RentOk has saved only six public tenant reviews in total. I would check whether collection or publishing is broken before setting a growth target. | READ  
-48.png | Each active property is assigned a tenant-response level and a suggested next action. I would use this as the portfolio manager’s working queue, ordered by urgency and tenant impact. | MISREAD: “Tenants asked” looked like unique tenants, but some values exceed active tenants, and the card does not say whether repeated asks or former tenants are counted.  
-49.png | Each owner inherits the level of one property, alongside counts of active properties, sending properties, silent properties, tenants, asks, and answers. I would use it to prioritise owner-level intervention by reach and response health. | UNCLEAR: “most active property” is not defined, so I cannot tell why that property determines the owner’s level.  
-51.png | The card lists tracking gaps, repeat-send problems, missing survey types, and an unresolved decision about why owners stop. I would assign an owner and deadline to each engineering fix, then decide how RentOk should ask owners why they stopped. | UNCLEAR: “Read it” is not a recognisable finding or action label.  
-53.png | This card defines which properties, owners, surveys, answers, levels, channels, and NPS calculation the dashboard includes. I would keep these definitions beside the dashboard and make every card use the same words. | UNCLEAR: “most active property” determines an owner’s level but is never defined.
+00.png | The goal is to make tenant feedback a monthly habit, with sustained responses as the main measure. | I would focus the team on increasing repeat monthly feedback, not merely sending surveys. | READ
+
+02.png | Only 8 properties heard from tenants in three of the last four months, unchanged from November. | I would investigate why so few properties sustain the habit and assign an improvement target. | READ
+
+03.png | 44 properties heard from tenants in the last 30 days, up from 37. | I would identify what produced the seven-property gain and repeat it. | READ
+
+04.png | 71 tenants answered in the last 30 days, down sharply from 112. | I would find whether fewer tenants were asked or whether the response rate fell, then address that cause. | READ
+
+11.png | WhatsApp appears to produce far more answers than the app pop-up, but only 28 of 323 properties used it. | I would expand WhatsApp outreach first. | UNCLEAR: “have WhatsApp” does not say whether the owner supplied tenant numbers, enabled a setting, or actually sent WhatsApp messages.
+
+13.png | Of 323 properties that sent surveys, 44 heard back and only 8 did so consistently; 61 owner accounts sent them. | I would improve WhatsApp reach and then track whether owners actually read the answers. | READ
+
+15.png | Roughly 35 to 54 properties heard from tenants each week, with recent weeks improving slightly. | I would preserve the recent gain while investigating the September peak and subsequent fall. | READ
+
+16.png | Weekly gains and losses explain how the number of properties hearing from tenants changed. | I would reduce properties going silent and repeat the actions behind strong first-time gains. | UNCLEAR: “went silent” is not defined, and the card initially shows only 9 of 16 weeks, hiding the latest movement.
+
+17.png | Survey sending grew substantially during 2026, but properties hearing back remained far below properties sending. | I would measure and improve the response rate, especially after November’s 347 sends produced only 68 properties hearing back. | READ
+
+19.png | 496 properties have ever sent a survey, 323 sent recently, 44 recently heard back, and 8 heard back consistently. | I would work first on converting recent sends into answers. | UNCLEAR: the bars use different time windows, so they look like one funnel even though the losses between bars are not comparable.
+
+20.png | 7,357 active properties, 93.68% of all active properties, have never sent a survey. | I would make first-time survey adoption the largest immediate growth programme. | READ
+
+21.png | 2,313 owner accounts, 94.76% of all owner accounts, have never sent a survey. | I would target owners who have never tried Reviews with guided setup and WhatsApp-ready tenant lists. | READ
+22.png | Most properties that sent surveys have never received a tenant answer: 351 of 496. | I would find why tenants ignore the first survey before encouraging more sending. | UNCLEAR: “ever sent” does not say what was sent or the time period covered.
+
+23.png | Of 128 owner accounts that sent surveys, 80 have never received an answer at any property. | I would identify which owners succeed and copy their survey, timing, and delivery setup. | UNCLEAR: “highest level among its properties” does not explain how an owner with properties at different levels is classified.
+
+25.png | Properties that first heard back in most months rarely heard back again, although June performs better than the other meaningful groups. | I would study what June properties did differently and wait for complete follow-up periods before comparing newer months. | UNCLEAR: missing bars could mean zero or “too early to tell,” and the chart does not distinguish them.
+
+26.png | Tenant answers stopped at 101 properties, mainly because tenants stopped responding while surveys continued or because owners stopped sending manually. | I would separate the tenant-response problem from the owner-usage problem and investigate each group. | UNCLEAR: no time period is shown, and it is not clear how a property qualifies as having “stopped answering.”
+
+28.png | Tenants answered 6.47% of the time with WhatsApp plus an app pop-up, versus 1.19% with the app pop-up alone. | I would expand a controlled WhatsApp trial before concluding it caused the improvement. | MISREAD: the chart looks decisive until card 30 reveals that the WhatsApp result comes from only one owner account and 170 tenants.
+
+29.png | Daily one-question surveys produce most answers in total but only 0.03 answers per 100 sends, versus 0.07 for all other surveys. | I would reduce repeated daily sending and test whether fewer, better-timed surveys improve response. | READ
+
+30.png | WhatsApp plus the app pop-up reached 170 tenants and got 11 to answer, while app pop-ups alone reached 4,522 tenants and got 54 to answer. | I would run WhatsApp across more owners and properties before comparing the channels confidently. | UNCLEAR: there is no time period, and 97,000 app sends to 4,522 tenants cannot be interpreted without knowing how repeated sends are counted.
+
+31.png | On 31.9% of tenant-days with any survey, a tenant received more than 10 surveys in that day. | I would introduce an immediate daily limit and combine duplicate survey requests. | READ
+
+32.png | Nearly one-third of tenant-days with surveys contained more than 10 surveys, while only 37.04% contained exactly one. | I would trace which survey setups create these bursts and cap the total a tenant can receive per day. | READ
+
+33.png | More properties are asking than hearing back each month, while the typical responding property gets answers from roughly 4% to 14% of active tenants. | I would track the same response measure over time and investigate September’s apparent improvement. | UNCLEAR: “middle property” does not explain whether this is a median, which properties are excluded, or why only properties that heard back count.
+
+34.png | At recently active properties, 66.8% of tenants were asked, but only 54 tenants, 0.9% of all active tenants, answered. | I would first improve response from the 4,141 tenants already asked before increasing coverage. | READ
+
+36.png | Monthly tenant NPS is mostly negative and highly unstable, with December at -100 from only four answers. | I would avoid month-to-month decisions from these tiny samples and use a larger rolling period while reviewing individual negative responses. | READ
+37.png | Paid-plan share is highest among owners who recently heard from tenants, but this shows association, not cause. | I would test whether better Reviews use improves paid conversion or retention. | READ
+
+39.png | The dashboard contains four owner lists with suggested actions and known data limits. | I would assign each list to the relevant portfolio manager and track completion. | UNCLEAR: the card describes four lists but does not name or count them, and “an owner can be in more than one list” prevents me from knowing the total workload.
+
+40.png | These owners sent surveys through the app pop-up but received no answer in 30 days. | I would add survey WhatsApp for the largest owner accounts first and measure whether answers increase. | READ
+
+41.png | These owners are sending some tenants more than 10 surveys in one day, sometimes as many as 68. | I would stop excessive schedules immediately and set a safe sending limit. | READ
+
+42.png | These owners used to receive tenant answers but have been silent for at least 31 days. | I would call the largest accounts, find out what changed, and restart a monthly check-in. | READ
+
+43.png | These are large paid owner accounts that have never sent a survey. | I would have each portfolio manager demonstrate Reviews and help the owner send the first survey. | READ
+
+45.png | Complaint and move-out ratings are being used, while food ratings had no activity in the last 30 days. | I would investigate why food ratings have zero use and compare poor complaint ratings by property. | READ
+
+46.png | RentOk has saved six public tenant reviews across all time. | I would verify where these reviews appear and decide whether collecting public reviews deserves investment. | UNCLEAR: “6” has no date range, source, target, comparison, or explanation of what “saved” means.
+
+48.png | Every active property is placed at a tenant-response level and given a next action. | I would filter by portfolio manager and work through properties with the weakest or declining response first. | MISREAD: the table starts with level 1 without explaining here that level 1 is best, so the order initially looks like highest urgency first.
+
+49.png | Owners are grouped by the best response level reached by any of their properties, alongside current activity counts. | I would focus on owners with many properties not hearing back and assign follow-up by portfolio manager. | MISREAD: “highest level” sounds like the largest level number, but a later card says level 1 is highest; using an owner’s best property can also hide worse properties.
+
+51.png | Several questions cannot currently be answered because Reviews events, channels, and reasons for stopping are not recorded reliably. | I would prioritise the filed tracking fixes, then make a product decision on asking owners why they stopped. | READ
+
+53.png | This card defines active properties, owner accounts, surveys, response levels, silence, sending channels, repeat sends, and NPS. | I would keep these rules beside the dashboard and fix the temporary “daily notice” classification before using the numbers for decisions. | UNCLEAR: “Rs 100 or more collected in the last 90 days” does not say whether one small payment is enough to call a property active, and “mostly rule notices” is not quantified.

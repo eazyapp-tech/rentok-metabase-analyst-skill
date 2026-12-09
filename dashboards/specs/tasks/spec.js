@@ -97,7 +97,7 @@ const NEW = {
    OR (st.cond='done' AND f.done30>0) OR (st.cond='power' AND f.lvl='1 Submitting in 3 of the last 4 months') OR (st.cond='loc' AND f.loc30>0)
  GROUP BY st.ord, st.step, st.what, st.cond ORDER BY st.ord` },
   kinds: { name: "Tasks · Task rows created vs submitted, by kind, last 30 days", display: "table", vs: sfx("% submitted", "%"),
-    sql: `WITH ${BASE}, ${TI} SELECT kind AS "Kind of task", COUNT(*) AS "Task rows created", COUNT(*) FILTER (WHERE submitted_at IS NOT NULL) AS "Submitted", ${pct("COUNT(*) FILTER (WHERE submitted_at IS NOT NULL)", "COUNT(*)")} AS "% submitted",
+    sql: `WITH ${BASE}, ${TI} SELECT kind AS "Kind of task", COUNT(*) AS "Task rows created", COUNT(*) FILTER (WHERE submitted_at IS NOT NULL) AS "Of them, submitted", ${pct("COUNT(*) FILTER (WHERE submitted_at IS NOT NULL)", "COUNT(*)")} AS "% submitted",
       COUNT(DISTINCT property_id) AS "Properties with rows created", COUNT(DISTINCT property_id) FILTER (WHERE submitted_at IS NOT NULL) AS "Properties with one submitted"
       FROM ti WHERE created_at>=now()-interval '30 days' GROUP BY 1 ORDER BY 2 DESC` },
   trend: { name: "Tasks · Month by month: task rows created and submitted", display: "table", vs: {},
@@ -159,7 +159,7 @@ const NOTE = {
   ex_tasks_pct: "Of the task rows RentOk created in the last 30 days, the share submitted so far. Rows are created by the schedule whether or not anyone gets or does them.",
   ex_lever: "Built from the same numbers as the rest of the page, so it updates with the data and the filter.",
   chain: "Each step is counted on its own, not as a funnel: a property can submit a task from a schedule switched off since. Made a checklist is counted by owner: a checklist belongs to the owner account, not one property. The % is of the active properties in the last column.",
-  kinds: "Why the roadmap's 62,329 tasks in 30 days and about 100 properties both hold: RentOk creates one task row per run, per room or team member, whether or not anyone gets or does it. Counted here for active properties only; most rows sit at properties outside them.",
+  kinds: "Task rows RentOk created in the last 30 days, by kind, and how many of those rows were submitted. RentOk creates one row per run, per room or team member, whether or not anyone does it. Counted by the day a row was created, so the submitted total can differ by a few from the headline, which counts by the day a task was submitted.",
   trend: "Task rows RentOk created, against tasks submitted, by month (IST), among properties active today. A table, not a chart: rows created are hundreds of times the tasks submitted, so on one chart the submitted line is flat. This month is not finished, so its bars are lower.",
   weekly: "Active properties where a task was submitted each week (IST), weeks starting Monday. The last week is not finished, marked so far. The tasks submitted each week are in the table under it.",
   weekly_tbl: "The chart's weeks as numbers, plus tasks submitted each week: more tasks with the same number of properties means the same teams did more.",
