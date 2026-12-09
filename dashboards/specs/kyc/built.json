@@ -28,6 +28,10 @@
   "setting": 1619,
   "act_backlog": 1620,
   "old_flag": 1621,
-  "weekly_tbl": 1665
+  "weekly_tbl": 1665,
+  "st_on": 1674,
+  "st_new": 1675,
+  "st_on_pct": 1676,
+  "st_new_pct": 1677
  }
 }

@@ -3,7 +3,8 @@
 // Runs every card on the page on no filter + the 3 Sales Hub values, prints rows and checks totals agree.
 const path=require("path"),mb=require("./mb.js");if(!process.argv[2])throw new Error("usage: node verify.js <spec folder> [card,keys]");const S=require(path.join(path.resolve(process.argv[2]),"spec.js"));const only=process.argv[3]?.split(",");
 const sqlOf=S.sqlOf;
-const all=[...new Set(S.layout.filter(x=>x.card).map(x=>x.card))];const bad=(only||[]).filter(k=>!all.includes(k));if(bad.length)throw new Error("unknown card keys: "+bad.join(", "));const keys=all.filter(k=>!only||only.includes(k));
+// CHECK_ONLY: cards taken off the page that still run, so the cross-checks that use them keep working (specs/cut.js)
+const all=[...new Set([...S.layout.filter(x=>x.card).map(x=>x.card),...(S.CHECK_ONLY||[])])];const bad=(only||[]).filter(k=>!all.includes(k));if(bad.length)throw new Error("unknown card keys: "+bad.join(", "));const keys=all.filter(k=>!only||only.includes(k));
 const VALS=[null,"Any Sales Hub account","Paid plan running today","Not in Sales Hub"];
 const P=v=>v?[{type:"category",target:["variable",["template-tag","saleshub"]],value:v}]:[];
 // SNAPSHOT=<file>: when every check passes, write the no-filter rows of every card there (first 300 rows of a long list, with its total) for the daily artifact page; a failed check writes nothing, so the page keeps yesterday's numbers.
@@ -52,8 +53,8 @@ function reader(R){let bad=0;const say=(ok,label,why)=>{if(ok)passed.push(label)
  // the saved dashboard, not only the local SQL: every layout card is on the page and its saved query is the spec's (Codex, 9 Dec)
  if(!only){const fs=require("fs"),bj=path.join(path.resolve(process.argv[2]),"built.json");if(fs.existsSync(bj)){const B=JSON.parse(fs.readFileSync(bj,"utf8")),d=await mb.req(`/api/dashboard/${B.did}`,"GET",null,mb.H);
   const on=new Set((d.json.dashcards||d.json.ordered_cards||[]).map(x=>x.card_id).filter(Boolean));let miss=0,diff=0;
-  for(const k of keys){const id=B.ids[k];if(!id||!on.has(id)){miss++;console.log("NOT ON PAGE",k,id);continue;}const c=await mb.req(`/api/card/${id}`,"GET",null,mb.H);SAVED[k]=c.json;if(c.json?.dataset_query?.native?.query!==sqlOf(k)){diff++;console.log("SAVED SQL DIFFERS",k,id);}}
-  if(miss||diff)fail++;console.log(miss||diff?"BAD":"OK ",`saved dashboard ${B.did}: ${keys.length} cards on the page, saved SQL = spec (${miss} missing, ${diff} differ)`);}}
+  for(const k of keys.filter(k=>!(S.CHECK_ONLY||[]).includes(k))){const id=B.ids[k];if(!id||!on.has(id)){miss++;console.log("NOT ON PAGE",k,id);continue;}const c=await mb.req(`/api/card/${id}`,"GET",null,mb.H);SAVED[k]=c.json;if(c.json?.dataset_query?.native?.query!==sqlOf(k)){diff++;console.log("SAVED SQL DIFFERS",k,id);}}
+  if(miss||diff)fail++;console.log(miss||diff?"BAD":"OK ",`saved dashboard ${B.did}: ${keys.length-(S.CHECK_ONLY||[]).length} cards on the page, saved SQL = spec (${miss} missing, ${diff} differ)`);}}
  if(S.checks){const g=(k,v="all")=>R[k]?.[v]?.rows;const eq=(a,b,label)=>{const ok=a!==undefined&&a===b;if(!ok)fail++;else passed.push(label);console.log(ok?"OK ":"BAD",label,a,b);};
   if(!only)await S.checks({mb,R,g,eq,sqlOf});return done(R,fail);}
  const g0=(k,v="all")=>R[k]?.[v]?.rows;const g=(k,v="all")=>k==="head_heard"&&!R[k]?(g0("ex_heard",v)&&[[g0("ex_heard",v).at(-1)[1]]]):k==="head_power"&&!R[k]?(g0("ex_power",v)&&[[g0("ex_power",v).at(-1)[1]]]):g0(k,v);const eq=(a,b,label)=>{const ok=a!==undefined&&a===b;if(!ok)fail++;else passed.push(label);console.log(ok?"OK ":"BAD",label,a,b);};

@@ -273,3 +273,27 @@ module.exports = {
     for (const k of ["act_nodone", "act_rc", "act_slip", "act_tpl", "act_paid"]) { const r = await mb.run(sqlOf(k), P("owner", word)); eq(!!r.rows, true, `${k} with owner search runs (${r.rows?.length} rows)`); }
   },
 };
+
+require("../cut.js")(module.exports, {
+  steps: [
+    ["st_tpl", "1 Made a checklist", "Ever: owner made a checklist", "Active properties whose owner made at least one checklist (task template), ever. Counted by owner: a checklist belongs to the owner account, so every property of that owner counts."],
+    ["st_set", "2 Set up", "Ever: a task schedule set up", "Active properties with a task schedule, ever, switched on or not."],
+  ],
+  titles: { ex_done: "Last 30 days: team submitted a task", ex_power: "Last 4 months: submitted in 3 of them", ex_tasks: "Last 30 days: tasks submitted" },
+  words: (w) => w + "\n- **Made a checklist:** counted by owner. A checklist belongs to the owner account, not one property.",
+  layout: ({ H, T, K, intro, cannot, words }) => [
+    intro,
+    H("At a glance: four steps, each with its own time window"),
+    K("st_tpl", 6, 3), K("st_set", 6, 3), K("ex_done", 6, 3), K("ex_power", 6, 3),
+    K("st_tpl_pct", 6, 1), K("st_set_pct", 6, 1), K("ex_done_pct", 6, 1), K("ex_power_pct", 6, 1),
+    K("ex_tasks", 8, 3), K("ex_lever", 16, 4), K("ex_tasks_pct", 8, 1),
+    H("1. Is it growing?"), K("weekly", 24, 7),
+    H("2. Who should we act on?"),
+    T("Four lists, one row per owner account, with the biggest properties named. Each title says the suggested action. **Portfolio manager** comes from Sales Hub; \"not assigned\" means Sales Hub names none. An owner can be in more than one list.", 2),
+    K("act_nodone", 24, 10), K("act_slip", 24, 10), K("act_tpl", 24, 10), K("act_paid", 24, 10),
+    H("3. Every active property, its level and next action"), K("props", 24, 10),
+    H("4. What this page cannot show yet"), cannot,
+    H("Words on this page"), words,
+  ],
+  checkOnly: ["chain", "levels", "owners_lvl"],
+});

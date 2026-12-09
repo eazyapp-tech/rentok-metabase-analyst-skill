@@ -47,6 +47,10 @@
   "ex_power_all": 1592,
   "ex_heard_all": 1593,
   "ex_tenants_all": 1594,
-  "weekly_tbl": 1663
+  "weekly_tbl": 1663,
+  "st_asked": 1666,
+  "st_wa": 1667,
+  "st_asked_pct": 1668,
+  "st_wa_pct": 1669
  }
 }

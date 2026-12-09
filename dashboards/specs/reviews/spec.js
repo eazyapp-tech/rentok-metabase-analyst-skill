@@ -199,7 +199,7 @@ A fifth list, **owners who opened Reviews but never sent**, cannot be built yet:
 - **Channel per answer:** answers do not record WhatsApp or pop-up, and link opens are not recorded. An engineering fix is filed.
 - **Notice or feedback:** the product has no survey type; "daily one-question" is the closest stand-in. An engineering fix is filed.
 - **Repeat sends:** daily schedules send the same survey up to 5 times a day. An engineering fix is filed.
-- **Why owners stop:** the product does not ask; the card on why owners stop reads it from what changed. Needs a product decision.`, 5),
+- **Why owners stop:** the product does not ask. Needs a product decision.`, 5),
   H("Words on this page"),
   T(`- **Active property:** Rs 100 or more collected in the last 90 days, from RentOk's list of active properties. Test, deleted and locked properties and RentOk's own plans account are left out.
 - **Owner account:** one owner's RentOk sign-up, holding all their properties. An owner account takes the highest level any of its properties reaches (level 1 is the highest).
@@ -219,3 +219,37 @@ const SQLKEY = { reach_tbl: "reach" };
 NEW.weekly_tbl.sql = NEW.weekly.sql; NEW.nps.sql = Q.nps; for (const k of ["never_props", "never_owners", "coverage", "levels_sent", "owner_levels_sent", "daily"]) NEW[k].sql = Q[k];
 const sqlOf = (k) => NEW[k]?.sql ?? Q[SQLKEY[k] ?? k];
 Object.assign(module.exports, { sqlOf });
+
+require("../cut.js")(module.exports, {
+  steps: [
+    ["st_asked", "2 Asked", "Last 30 days: asked tenants (sent a survey)", "Active properties that sent at least one survey to tenants in the last 30 days. Daily notices are left out, as everywhere on this page."],
+    ["st_wa", "2a Of those asked: reached by WhatsApp", "Last 30 days: of those, reached by WhatsApp", "Of the properties that asked, the ones whose owner is on the survey WhatsApp list, so tenants got a WhatsApp message. The rest reach tenants only by the 2-day pop-up in the tenant app."],
+  ],
+  titles: { ex_heard: "Last 30 days: heard back from tenants", ex_power: "Last 4 months: heard back in 3 of them", ex_tenants: "Last 30 days: tenants who answered", reach_tbl: "Last 30 days: how tenants get the survey, and how many answer" },
+  notes: { reach_tbl: "Last 30 days, daily notices left out. Sends counts every survey sent; one tenant can get the same survey many times, so sends are far more than tenants. Answered surveys = one tenant answering one survey. Read the last column: the share of tenants asked who answered. The WhatsApp row rests on few owner accounts, shown in its row, so read it as a lead, not a proof." },
+  intro: `# Reviews: are owners hearing how their tenants feel?
+
+**The goal:** every active property hears from its tenants every month. Active = Rs 100 or more collected in the last 90 days.
+
+**The one number to watch:** active properties hearing from tenants in 3 of the last 4 months. Daily notices (one-question rule notices) are left out everywhere.
+
+**How to read it:** every card names its own time window; the i beside a card says what it counts; words are in the glossary at the bottom. **Filters:** Sales Hub changes every card; Level and Owner or property change only the lists.`,
+  words: (w) => w.replace(/\n- \*\*Daily one-question sends:\*\*[^\n]*/, "").replace(/\n- \*\*NPS:\*\*[^\n]*/, "")
+    + "\n- **Asked:** sent at least one survey to tenants. **Heard back:** at least one tenant answered.\n- **Sends:** every survey sent to one tenant counts once, each time it is sent.",
+  layout: ({ H, T, K, intro, cannot, words }) => [
+    intro,
+    H("At a glance: four steps, each with its own time window"),
+    K("st_asked", 6, 3), K("st_wa", 6, 3), K("ex_heard", 6, 3), K("ex_power", 6, 3),
+    K("st_asked_pct", 6, 1), K("st_wa_pct", 6, 1), K("ex_heard_pct", 6, 1), K("ex_power_pct", 6, 1),
+    K("ex_tenants", 8, 3), K("ex_lever", 16, 4), K("ex_tenants_pct", 8, 1),
+    H("1. Is it growing?"), K("weekly", 24, 7),
+    H("2. How are tenants asked, and do they answer?"), K("reach_tbl", 24, 4),
+    H("3. Who should we act on?"),
+    T("Three lists, one row per owner account, with the biggest properties named. Each title says the window and the suggested action. An owner can be in more than one list.", 1),
+    K("act_popup", 24, 10), K("act_slip", 24, 10), K("act_paid", 24, 10),
+    H("4. Every active property, its level and next action"), K("props", 24, 10),
+    H("5. What this page cannot show yet"), cannot,
+    H("Words on this page"), words,
+  ],
+  checkOnly: ["chain", "funnel", "levels_sent", "owners_lvl", "ex_heard_all", "ex_power_all"],
+});
